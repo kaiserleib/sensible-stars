@@ -132,11 +132,11 @@ describe('astro (STUB T01)', () => {
 
 describe('places (STUB T02)', () => {
   it('searches by prefix, largest first', () => {
-    expect(CITY_COUNT).toBe(8);
+    expect(CITY_COUNT).toBeGreaterThan(1000);
     expect(searchCities('l').length).toBe(0);
-    expect(searchCities('LO').map((c) => c.name)).toEqual(['London', 'Los Angeles']);
+    expect(searchCities('LO', 2).map((c) => c.name)).toEqual(['London', 'Los Angeles']);
     expect(searchCities('lo', 1)).toHaveLength(1);
-    const helena = searchCities('hel')[0]!;
+    const helena = searchCities('helena')[0]!;
     expect(placeOf(helena)).toMatchObject({ name: 'Helena, MT', tz: 'America/Denver' });
     expect(manualPlace(1.234, -5.678, 90)).toEqual({
       name: '1.23, -5.68',
