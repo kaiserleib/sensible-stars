@@ -404,11 +404,12 @@ describe('with the game as shipped', () => {
     for (let i = 0; i < 600 && w.card.phase === 'idle'; i++) g.step(DT);
     const first = w.card.phase;
     expect(first === 'teach' || first === 'ask').toBe(true);
-    if (first === 'teach') {
+    // The director (T27) may teach two groups before it asks.
+    while (w.card.phase === 'teach') {
       for (let i = 0; i < TEACH_TICKS; i++) g.step(DT);
       w.input.choice = 'next';
       g.step(DT);
-      for (let i = 0; i < 600 && w.card.phase !== 'ask'; i++) g.step(DT);
+      for (let i = 0; i < 600 && !w.card.card; i++) g.step(DT);
     }
     for (let i = 0; i < ASK_TICKS; i++) g.step(DT);
     w.input.choice = 'opt0';
