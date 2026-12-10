@@ -5,6 +5,7 @@ import type { RunResult } from '../meta';
 import { AboutScene } from './AboutScene';
 import { BirthFormScene } from './BirthFormScene';
 import { BootScene } from './BootScene';
+import { CastScene, type CastData } from './CastScene';
 import { ChartScene } from './ChartScene';
 import { CourseScene } from './CourseScene';
 import { GameScene, type GameSceneData } from './GameScene';
@@ -88,4 +89,10 @@ export const flow = {
   settings: (): void => scenes().push(new SettingsOverlay()),
   results: (data: ResultsData): void => scenes().push(new ResultsOverlay(), data),
   closeOverlay: (): void => scenes().pop(),
+  /**
+   * A chart being cast (T32). The player's (id 0) is followed by the big three and BEGIN,
+   * anyone else's by CONTINUE; `onDone` defaults to the course and to People.
+   */
+  cast: (personId: number, onDone?: () => void): void =>
+    scenes().replace(new CastScene(), { personId, onDone } satisfies CastData),
 };

@@ -123,7 +123,7 @@ export class PeopleScene extends MenuScene {
           flow.birthForm({
             personId: null,
             isPlayer: !this.hasPlayer,
-            onDone: () => flow.people(),
+            onDone: (id) => (id === null ? flow.people() : flow.cast(id, () => flow.people())),
           }),
         );
         break;
