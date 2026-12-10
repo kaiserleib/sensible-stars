@@ -13,3 +13,4 @@ export {
   type ConstellationId,
   type ConstellationStar,
 } from './constellations.sprites';
+import './vesper.sprites';
