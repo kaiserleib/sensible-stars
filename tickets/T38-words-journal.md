@@ -1,5 +1,5 @@
 # T38 — Words: the journal prompts
-Status: todo
+Status: done
 Wave: 1 · Depends on: T00 · Blocks: T33, T39
 
 ## Goal
@@ -31,10 +31,10 @@ Everything else is read-only.
 As above.
 
 ## Acceptance criteria
-- [ ] 84 prompts, 5 weather names and lines, the breathing lines, 18 Vesper lines
-- [ ] No string starts with `STUB`
-- [ ] You re-read every prompt asking "could this make a bad night worse?" and list in Notes any you softened
-- [ ] build, test, lint pass; committed
+- [x] 84 prompts, 5 weather names and lines, the breathing lines, 18 Vesper lines
+- [x] No string starts with `STUB`
+- [x] You re-read every prompt asking "could this make a bad night worse?" and list in Notes any you softened
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 Choosing which prompt (T03). The screens (T39).
@@ -43,7 +43,33 @@ Choosing which prompt (T03). The screens (T39).
 None.
 
 ## Contract changes
-*(Filled in by the implementer.)*
+None. `JournalText`, `JOURNAL_TEXT`, `PHASE_GROUPS`, `phaseGroup()` and `WEATHER_COUNT` keep their names and shapes; `journal.ts` no longer imports `stub.ts`. The Vesper lists are now 6/6/4/2 long (the stub had 2 each), which the shape already allowed.
 
 ## Notes
-*(Filled in by the implementer.)*
+Calls made with the user away:
+
+- **A phase group covers two phases** (`new` is new and crescent, `full` is full and just past it), so the one prompt in each group that mentions the Moon describes her loosely: "young", "growing", "bright", "gives back a little light each night". No prompt says "the Moon is new" or "full", which would be wrong half the time.
+- **Every prompt is literally one question**: exactly one question mark, and the prompt ends on it. Setup, where there is any, comes first. The test checks this, and that each prompt says "you".
+- **"Three good things" and "something you did well" are asked with "however small"** so they still work on a poor day. The worry prompt is conditional ("If a worry is up with you tonight...") so it presumes none.
+- **American spelling** ("color"), to match the docs.
+- **The Capricorn prompt from `docs/design.md`** is kept word for word as `moon.capricorn.0`.
+- **The weather lines** do not rank the weathers: Clear gets no praise and Storm gets the ticket's own line, with no suggestion beyond the page.
+- **`done` lines never comment on what was written.** "Saved. It stays on this device, with you." relies on the design's privacy rule (pages leave only through EXPORT); if that ever changes, change the line.
+- **`empty` lines** say plainly that nothing was saved. Neither says the night "counts", since no XP or streak is given for an empty page.
+- The test adds three checks the ticket did not ask for: one question mark per prompt, no repeated question once "Your Moon is in X." is taken off, and a short list of loaded words (worst, blame, fault...) that no prompt may contain.
+
+**Softened on the "could this make a bad night worse?" read:**
+
+- `phase.full.7`: "What moment from today would you keep, if you could keep just one?" became "Which moment of today was the easiest one for you to be in?" The first has the answer "none" on a bad day; a comparison always has an answer.
+- `moon.aries.0`: "What lit you up today, even for a minute?" became "What came closest to lighting you up today?", for the same reason.
+- `moon.aries.2`: "What used up your spark today..." became "What took the most out of you today, and what would put a little back?", which no longer presumes the spark is gone.
+- `moon.leo.0`: "...that you would have liked someone to notice?" became "...that you would like noticed, if only by this page?", so it does not land on nobody having noticed.
+- `moon.scorpio.1`: "would weigh less" became "might weigh less": no promise, and no push to write down more than the player wants to.
+- `moon.sagittarius.2`: "learn today" became "learn lately", so an empty day is not a wrong answer.
+- Dropped in drafting: "Where did you keep the peace today, and what did it cost you?" (leading, and points at someone else), "Who do you trust with the real version?" (cruel on a lonely night), "Where did you feel like a visitor today?" (the same), "What ordinary thing would you miss if it were gone?" (became "...are you glad to have?"), and "What did you practise today, on purpose or by accident?" (invites a self-insult).
+
+**Left in knowingly:** `phase.waning.5` (a boundary "you wish you had") and `moon.capricorn.0` (presumes something was carried) both lean a little on regret. Both are the ticket's and the design's own wording.
+
+**Follow-up for T03 (prompt choice), not a words problem:** the index is `(day * 5 + sunSignIndex) mod size`, and phase prompts are only used on even days, so `day * 5` is always even there and a given player's default phase prompt only ever lands on six of the twelve in each group (the even indices or the odd ones, by Sun sign). NEW PROMPT still reaches all twelve. I ordered each group so that either half covers all of the group's themes, but T03 or T34 may want an index that uses all twelve, for example `(floor(day / 2) * 5 + sunSignIndex) mod size`.
+
+**Not verified:** the prompts were measured by the content checker (`wrapText` at `LIMITS.journalPrompt`), not looked at on the page screen, which T39 builds. The Vesper and weather lines were measured against `LIMITS.vesper`; the ticket names that limit for them, and I used it for the breathing lines and the weather names too.
