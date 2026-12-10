@@ -62,6 +62,7 @@ const DEV_SCENES: Readonly<Record<DebugSceneId, () => void>> = {
   form: () => flow.birthForm(),
   journal: () => flow.journal(),
   page: () => flow.page(),
+  cast: () => flow.cast(0),
 };
 
 /**
