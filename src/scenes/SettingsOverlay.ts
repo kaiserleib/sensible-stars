@@ -1,10 +1,8 @@
-import { PINK, VIOLET } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
 import { getSettings, resetSave, updateSettings } from '../meta';
 import { openExternal, platform } from '../platform';
 import {
-  BANDS_CYAN,
-  BANDS_PINK,
+  BANDS_GOLD,
   dim,
   DIM,
   drawBigText,
@@ -164,14 +162,14 @@ export class SettingsOverlay extends MenuScene {
     const s = getSettings();
     const w = r.width;
     if (this.confirming) {
-      drawPanel(r, 24, this.boxY, w - 48, this.boxH, PINK);
-      drawBigText(r, 'RESET?', w / 2, this.boxY + 11, 2, BANDS_PINK);
+      drawPanel(r, 24, this.boxY, w - 48, this.boxH);
+      drawBigText(r, 'RESET?', w / 2, this.boxY + 11, 2, BANDS_GOLD);
       r.text('All scores and', w / 2, this.boxY + 32, { align: 'center', color: DIM });
       r.text('progress will be erased.', w / 2, this.boxY + 43, { align: 'center', color: DIM });
     } else {
-      drawPanel(r, 8, this.boxY, w - 16, this.boxH, VIOLET);
-      if (this.noteT > 0) drawBigText(r, 'PROGRESS RESET', w / 2, this.boxY + 11, 1, BANDS_PINK);
-      else drawBigText(r, 'SETTINGS', w / 2, this.boxY + 9, 2, BANDS_CYAN);
+      drawPanel(r, 8, this.boxY, w - 16, this.boxH);
+      if (this.noteT > 0) drawBigText(r, 'PROGRESS RESET', w / 2, this.boxY + 11, 1, BANDS_GOLD);
+      else drawBigText(r, 'SETTINGS', w / 2, this.boxY + 9, 2, BANDS_GOLD);
     }
     for (const it of this.menu.items) {
       const o = { focused: this.focused(it.id), pressed: this.pressed(it.id), t: this.t };
@@ -183,9 +181,9 @@ export class SettingsOverlay extends MenuScene {
       } else if (it.id === 'privacy') {
         drawButton(r, it, 'PRIVACY POLICY', o);
       } else if (it.id === 'reset') {
-        drawButton(r, it, 'RESET PROGRESS', { ...o, color: o.focused ? undefined : PINK.light });
+        drawButton(r, it, 'RESET PROGRESS', o);
       } else if (it.id === 'wipe') {
-        drawButton(r, it, 'YES, RESET', { ...o, color: o.focused ? undefined : PINK.light });
+        drawButton(r, it, 'YES, RESET', o);
       } else if (it.id === 'cancel') {
         drawButton(r, it, 'KEEP MY PROGRESS', o);
       } else {

@@ -1,8 +1,7 @@
 import { resumeAudio, suspendAudio } from '../audio';
-import { CYAN } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
 import {
-  BANDS_CYAN,
+  BANDS_GOLD,
   dim,
   drawBigText,
   drawButton,
@@ -80,8 +79,8 @@ export class PauseOverlay extends MenuScene {
   protected draw(r: Renderer): void {
     dim(r, 0.55);
     const w = r.width;
-    drawPanel(r, 38, this.boxY, w - 76, this.boxH, CYAN);
-    drawBigText(r, 'PAUSED', w / 2, this.boxY + 11, 2, BANDS_CYAN);
+    drawPanel(r, 38, this.boxY, w - 76, this.boxH);
+    drawBigText(r, 'PAUSED', w / 2, this.boxY + 11, 2, BANDS_GOLD);
     for (const it of this.menu.items) {
       drawButton(r, it, LABELS[it.id] ?? it.id, {
         focused: this.focused(it.id),

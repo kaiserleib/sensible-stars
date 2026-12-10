@@ -1,7 +1,7 @@
 import { playSong } from '../audio';
 import { DUSK } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { drawButton, drawLogo, GAME_VERSION, MenuScene, sfx, type MenuItem } from '../ui';
+import { drawButton, drawLogo, drawSill, GAME_VERSION, MenuScene, sfx, type MenuItem } from '../ui';
 import { flow } from './flow';
 
 // STUB (T30): the scaffold's title with this app's menu. The menus ticket adds Vesper,
@@ -59,9 +59,10 @@ export class TitleScene extends MenuScene {
   }
 
   protected draw(r: Renderer): void {
-    // The logo drops in over the first half second.
+    drawSill(r, this.t);
+    // The logo settles into place over the first half second.
     const drop = Math.max(0, 1 - this.t / 0.5);
-    drawLogo(r, r.width / 2, this.logoY - Math.round(drop * drop * 70));
+    drawLogo(r, r.width / 2, this.logoY - Math.round(drop * drop * 6));
     for (const it of this.menu.items) {
       drawButton(r, it, LABELS[it.id] ?? it.id, {
         focused: this.focused(it.id),

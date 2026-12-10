@@ -1,7 +1,6 @@
-import { PINK } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
 import {
-  BANDS_PINK,
+  BANDS_GOLD,
   countUp,
   dim,
   DIM,
@@ -72,8 +71,8 @@ export class ResultsOverlay extends MenuScene {
     const w = r.width;
     const y = this.boxY;
     const res = d.result;
-    drawPanel(r, 30, y, w - 60, this.boxH, PINK);
-    drawBigText(r, 'RESULTS', w / 2, y + 11, 2, BANDS_PINK);
+    drawPanel(r, 30, y, w - 60, this.boxH);
+    drawBigText(r, 'RESULTS', w / 2, y + 11, 2, BANDS_GOLD);
     r.text('XP', 48, y + 38, { color: DIM });
     r.text(formatScore(countUp(res.score, this.t, COUNT_TIME)), w - 48, y + 38, {
       align: 'right',
@@ -81,7 +80,8 @@ export class ResultsOverlay extends MenuScene {
     });
     r.text('BEST', 48, y + 52, { color: DIM });
     r.text(formatScore(res.best), w - 48, y + 52, { align: 'right', color: GOLD });
-    if (res.newBest && this.t > COUNT_TIME && Math.floor(this.t * 3) % 2 === 0) {
+    // Steady once the count lands: nothing in this app blinks.
+    if (res.newBest && this.t > COUNT_TIME) {
       r.text('NEW BEST', w / 2, y + 67, { align: 'center', color: GOLD });
     }
     for (const it of this.menu.items) {
