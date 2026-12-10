@@ -6,13 +6,11 @@ import { startRun } from '../../game/lesson';
 import { platform, setPlatform, type HapticKind } from '../../platform';
 import { WORLD_H } from '../../sim/types';
 import { createWorld, type World } from '../../sim/world';
-import { HUES, WHITE } from '../palette';
 import type { Renderer } from '../renderer';
 import { Fx, fxFor, fxModule, hapticsAreEnabled, setHapticsEnabled, setHitstopSink } from './index';
 import { HITSTOP_MAX, HitstopGate, requestHitstop } from './hitstop';
 import { PARTICLE_CAPACITY, PK, ParticlePool, RAMP, SPARK_SOFT_CAP } from './particles';
-import { POPUP_CAPACITY, ScorePopups, popupColor } from './popups';
-import { SHAKE_MAX, Shake } from './shake';
+import { fxLayers } from './fxSystem';
 import { TOAST_QUEUE_MAX, TOAST_TIME, TOAST_Y, Toasts } from './toasts';
 
 const DT = 1 / 60;
@@ -21,7 +19,6 @@ function setup(log: string[] = []): { w: World; fx: Fx } {
   const w = createWorld({ seed: 'fx-test' });
   const fx = new Fx({
     haptic: (k) => log.push(`haptic ${k}`),
-    hitstop: (d) => log.push(`hitstop ${d}`),
   });
   fx.attach(w);
   return { w, fx };
@@ -87,51 +84,6 @@ describe('ParticlePool', () => {
   });
 });
 
-describe('Shake', () => {
-  it('offsets in whole pixels, capped at 3 px, decaying to exactly 0', () => {
-    const s = new Shake();
-    const rng = createRng('shake');
-    s.add(20, 0.5);
-    let maxSeen = 0;
-    for (let i = 0; i < 20; i++) {
-      s.update(DT, rng);
-      expect(Number.isInteger(s.x) && Number.isInteger(s.y)).toBe(true);
-      maxSeen = Math.max(maxSeen, Math.abs(s.x), Math.abs(s.y));
-    }
-    expect(SHAKE_MAX).toBe(3);
-    expect(maxSeen).toBeLessThanOrEqual(SHAKE_MAX);
-    expect(maxSeen).toBeGreaterThan(0);
-    for (let i = 0; i < 30; i++) s.update(DT, rng);
-    expect(Object.is(s.x, 0) && Object.is(s.y, 0)).toBe(true);
-    expect(s.current()).toBe(0);
-    expect(s.active).toBe(false);
-  });
-
-  it('keeps the stronger shake and ignores bad input', () => {
-    const s = new Shake();
-    s.add(3, 0.25);
-    s.add(1, 5);
-    expect(s.current()).toBe(3);
-    s.add(NaN, 1);
-    s.add(2, 0);
-    expect(s.current()).toBe(3);
-  });
-
-  it('stops drawing from its rng once it is over', () => {
-    const s = new Shake();
-    const rng = createRng('idle');
-    s.add(3, 0.1);
-    for (let i = 0; i < 10; i++) s.update(DT, rng);
-    const probe = createRng('idle');
-    let used = 0;
-    const after = rng.next();
-    while (probe.next() !== after) used++;
-    for (let i = 0; i < 10; i++) s.update(DT, rng);
-    expect(rng.next()).toBe(probe.next());
-    expect(used).toBeGreaterThan(0);
-  });
-});
-
 describe('HitstopGate', () => {
   it('caps a request and ignores requests while one is running', () => {
     let now = 0;
@@ -183,28 +135,6 @@ describe('Toasts', () => {
   });
 });
 
-describe('ScorePopups', () => {
-  it('bigger scores read hotter', () => {
-    expect(popupColor(10)).toBe(HUES.cyan);
-    expect(popupColor(50)).toBe(HUES.yellow);
-    expect(popupColor(100)).toBe(WHITE);
-  });
-
-  it('recycles the oldest when full', () => {
-    const p = new ScorePopups();
-    for (let i = 0; i < POPUP_CAPACITY; i++) {
-      p.spawn(0, 0, i);
-      p.update(DT);
-    }
-    p.spawn(0, 0, 999);
-    expect(p.count).toBe(POPUP_CAPACITY);
-    expect(p.items.some((x) => x.text === '+0')).toBe(false);
-    expect(p.items.some((x) => x.text === '+999')).toBe(true);
-    for (let i = 0; i < 60; i++) p.update(DT);
-    expect(p.count).toBe(0);
-  });
-});
-
 describe('Fx reactions', () => {
   it('ring, sparks and shards put particles in the pool', () => {
     const { fx } = setup();
@@ -216,24 +146,30 @@ describe('Fx reactions', () => {
     expect(countKind(fx.particles, PK.shard)).toBe(6);
   });
 
-  it('scoreChanged: a +N popup; none for zero', () => {
-    const { w, fx } = setup();
-    w.events.emit('scoreChanged', { score: 10, delta: 10, x: 50, y: 60 });
-    w.events.emit('scoreChanged', { score: 10, delta: 0, x: 50, y: 60 });
-    expect(fx.popups.count).toBe(1);
-    expect(fx.popups.items[0]!.text).toBe('+10');
-  });
-
-  it('shake, hitstop, haptic and toast events are applied', () => {
+  it('haptic and toast events are applied', () => {
     const log: string[] = [];
     const { w, fx } = setup(log);
-    w.events.emit('shake', { mag: 2, dur: 0.2 });
-    w.events.emit('hitstop', { dur: 0.05 });
     w.events.emit('haptic', { kind: 'medium' });
     w.events.emit('toast', { text: 'HELLO' });
-    expect(fx.shake.active).toBe(true);
-    expect(log).toEqual(['hitstop 0.05', 'haptic medium']);
+    expect(log).toEqual(['haptic medium']);
     expect(fx.toasts.text).toBe('HELLO');
+  });
+
+  // docs/art-direction.md → Rules: no shake, no hitstop, no flashing.
+  it('does nothing for shake, hitstop or scoreChanged', () => {
+    const log: string[] = [];
+    const { w, fx } = setup(log);
+    let stops = 0;
+    setHitstopSink(() => stops++);
+    w.events.emit('shake', { mag: 3, dur: 0.5 });
+    w.events.emit('hitstop', { dur: 0.1 });
+    w.events.emit('scoreChanged', { score: 10, delta: 10, x: 50, y: 60 });
+    for (let i = 0; i < 10; i++) fx.update(DT);
+    setHitstopSink(null);
+    expect(stops).toBe(0);
+    expect(log).toEqual([]);
+    expect(fx.particles.count).toBe(0);
+    expect(fxLayers.map((l) => l.name)).toEqual(['fx', 'fxOverlay']);
   });
 
   it('a flood of events never overflows the pool', () => {
@@ -251,9 +187,7 @@ describe('Fx reactions', () => {
   it('detach stops reacting', () => {
     const { w, fx } = setup();
     fx.detach();
-    w.events.emit('scoreChanged', { score: 10, delta: 10, x: 1, y: 1 });
     w.events.emit('toast', { text: 'HELLO' });
-    expect(fx.popups.count).toBe(0);
     expect(fx.toasts.text).toBe('');
   });
 });
@@ -301,14 +235,13 @@ describe('drawing', () => {
     fx.ring(100, 200, RAMP.yellow, 2, 60, 0.25);
     fx.sparks(5, 100, 200, -Math.PI / 2, Math.PI, RAMP.yellow, 70);
     fx.shards(6, 100, 300, RAMP.steel);
-    w.events.emit('scoreChanged', { score: 10, delta: 10, x: 50, y: 60 });
     w.events.emit('toast', { text: 'HELLO' });
     for (let i = 0; i < 8; i++) fx.update(DT);
     fx.draw(r, 0.5);
     fx.drawOverlay(r);
     expect(calls.rect).toBeGreaterThan(5);
     expect(calls.circle).toBeGreaterThan(0);
-    expect(calls.text).toBeGreaterThan(1);
+    expect(calls.text).toBeGreaterThan(0);
   });
 });
 

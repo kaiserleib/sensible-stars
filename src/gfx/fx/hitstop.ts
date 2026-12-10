@@ -1,3 +1,7 @@
+// Nothing in this app asks for a hitstop (docs/art-direction.md: no hitstop anywhere) and
+// the fx system no longer listens for one. The gate stays only because main.ts still wires
+// its sink to the loop; T34 can drop both.
+
 /** Longest sim freeze any single request may cause. */
 export const HITSTOP_MAX = 0.12;
 

@@ -1,5 +1,5 @@
 import { measure } from '../font';
-import { HUES, VOID, WHITE } from '../palette';
+import { NIGHT, PAPER, PLUM } from '../palette';
 import type { Renderer, TextOpts } from '../renderer';
 
 export const TOAST_TIME = 1.2;
@@ -9,7 +9,7 @@ export const TOAST_QUEUE_MAX = 8;
 /** In the top third of the 400 px playfield. */
 export const TOAST_Y = 112;
 const TOAST_H = 13;
-const TEXT_OPTS: TextOpts = { font: 'ui', color: WHITE, align: 'center' };
+const TEXT_OPTS: TextOpts = { font: 'ui', color: PAPER.light, align: 'center' };
 
 /** One-line banners, one at a time; the rest wait in a short queue. */
 export class Toasts {
@@ -60,9 +60,9 @@ export class Toasts {
     const w = Math.round(this.w * k);
     if (w < 2) return;
     const x = Math.round(cx - w / 2);
-    r.rect(x, TOAST_Y, w, TOAST_H, VOID.void);
-    r.rect(x, TOAST_Y, w, 1, HUES.pink);
-    r.rect(x, TOAST_Y + TOAST_H - 1, w, 1, HUES.cyan);
+    r.rect(x, TOAST_Y, w, TOAST_H, NIGHT.outline);
+    r.rect(x, TOAST_Y, w, 1, PLUM.light);
+    r.rect(x, TOAST_Y + TOAST_H - 1, w, 1, PLUM.light);
     if (k >= 1) r.text(this.text, cx, TOAST_Y + 3, TEXT_OPTS);
   }
 

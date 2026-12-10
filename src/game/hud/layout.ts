@@ -6,9 +6,16 @@ export const BAND_MIN = 20;
  * Without a band the HUD overlays the playfield's top and bottom edges, so keep
  * those strips clear of anything the player must read.
  */
-export const OVERLAY_TOP_H = 14;
+export const OVERLAY_TOP_H = 16;
 export const OVERLAY_BOTTOM_H = 18;
-/** Row heights: score/lives/pause on top, a free row below for the game's own meters. */
+/** The HUD row (docs/art-direction.md → "UI"): bar and title at left, candles, pause. */
+export const HUD_H = 16;
+export const BAR_W = 120;
+export const BAR_H = 5;
+/** `icon_candle` is 7×11; candles sit this far apart, centre to centre. */
+export const CANDLE_STEP = 10;
+export const CANDLE_H = 11;
+/** Row heights: the 9 px line the pause icon sits on, and the row under the playfield. */
 export const TOP_ROW_H = 9;
 export const BOTTOM_ROW_H = 12;
 /** Minimum pause tap target, CSS px (Apple HIG). */
@@ -55,6 +62,17 @@ export interface HudLayout {
   right: number;
   pauseIcon: Rect;
   pauseHit: Rect;
+  /** The whole 16 px HUD row. */
+  row: Rect;
+  /** The progress bar. The lesson title's top is `titleY`, just under it. */
+  bar: Rect;
+  titleY: number;
+  /** Centre of the group of candles, and each candle's centre y. */
+  candleMidX: number;
+  candleY: number;
+  /** Where a "+12" starts (its left and top): right of the bar, at the foot of the row. */
+  popupX: number;
+  popupY: number;
   /** First free playfield row below the top HUD (banners, boss bars). */
   belowTopY: number;
   /** True when this came from a real display layout (not the fallback). */
@@ -118,7 +136,8 @@ export function computeHudLayout(v: HudViewport): HudLayout {
 
   // In a band the HUD row hugs the playfield edge, so it stays near the action
   // and away from the status bar and the home indicator.
-  const topRowY = topBand ? pfTop - 5 - TOP_ROW_H : Math.max(pfTop, v.safe.top) + 3;
+  const rowTop = topBand ? pfTop - HUD_H : Math.max(pfTop, v.safe.top);
+  const topRowY = rowTop + 3;
   const bottomRowY = bottomBand
     ? pfBottom + 4
     : Math.min(pfBottom, v.height - v.safe.bottom) - OVERLAY_BOTTOM_H + 2;
@@ -132,6 +151,7 @@ export function computeHudLayout(v: HudViewport): HudLayout {
   let hy = pauseIcon.y + PAUSE_ICON / 2 - hit / 2;
   hx = Math.min(Math.max(hx, 0), v.width - hit);
   hy = Math.min(Math.max(hy, 0), v.height - hit);
+  const bar: Rect = { x: left, y: rowTop + 3, w: BAR_W, h: BAR_H };
 
   return {
     width: v.width,
@@ -148,9 +168,21 @@ export function computeHudLayout(v: HudViewport): HudLayout {
     right,
     pauseIcon,
     pauseHit: { x: Math.round(hx), y: Math.round(hy), w: hit, h: hit },
-    belowTopY: topBand ? pfTop + 3 : Math.max(pfTop, v.safe.top) + OVERLAY_TOP_H,
+    row: { x: 0, y: rowTop, w: v.width, h: HUD_H },
+    bar,
+    titleY: bar.y + BAR_H + 2,
+    candleMidX: Math.round((bar.x + bar.w + pauseIcon.x) / 2),
+    candleY: rowTop + 3 + (CANDLE_H >> 1),
+    popupX: bar.x + bar.w + 4,
+    popupY: rowTop + HUD_H - 6,
+    belowTopY: topBand ? pfTop + 3 : rowTop + OVERLAY_TOP_H,
     fromDisplay: v.fromDisplay ?? false,
   };
+}
+
+/** Centre x of candle `i` of `total`, left to right. */
+export function candleX(l: HudLayout, i: number, total: number): number {
+  return l.candleMidX - ((total - 1) * CANDLE_STEP) / 2 + i * CANDLE_STEP;
 }
 
 export function inRect(r: Rect, x: number, y: number): boolean {
