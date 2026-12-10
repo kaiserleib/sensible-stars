@@ -320,7 +320,7 @@ describe('makeAsk', () => {
     const moon = ask('c.0.sign.moon');
     expect(moon).toMatchObject({ ask: 'Your Moon is in...', title: 'YOUR MOON' });
     expect(right(moon)).toBe('Capricorn');
-    expect(moon.focus).toMatchObject({ person: 0, bodies: ['moon'] });
+    expect(moon.focus).toMatchObject({ person: -1, bodies: [] });
     expect(ask('c.0.sign.asc').ask).toBe('Your rising sign is...');
     expect(ask('c.1.sign.moon')).toMatchObject({ ask: "Sol's Moon is in...", title: "SOL'S MOON" });
     expect(ask('c.0.means.moon').ask).toBe('Your Moon in Capricorn. Tradition says...');
@@ -331,8 +331,8 @@ describe('makeAsk', () => {
     expect(ask('c.1.do.moon').ask).toMatch(/^Sol's Moon is in Aries and /);
     expect(ask('c.0.house.mars').ask).toBe('Which house holds your Mars?');
     expect(right(ask('c.0.house.mars'))).toBe('2nd: money and what you value');
-    expect(ask('c.0.element').ask).toBe('Most of your planets are in...');
-    expect(ask('c.1.element').ask).toBe("Most of Sol's planets are in...");
+    expect(ask('c.0.element').ask).toBe('Your strongest element is...');
+    expect(ask('c.1.element').ask).toBe("Sol's strongest element is...");
     expect(right(ask('c.0.ruler'))).toBe('Mercury');
     expect(ask('c.0.ruler').why).toMatch(/^Mercury rules Virgo, your rising sign/);
     const aspect = personItems(FIXTURE[0] as PersonChart).find((it) => it.includes('.aspect.'));

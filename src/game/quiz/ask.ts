@@ -355,7 +355,8 @@ function askBody(p: PersonChart, kind: string, body: BodyId, rng: Rng): Parts | 
     const random = rng.pick(SIGNS.filter((s) => !taken.includes(s)));
     return {
       title,
-      focus,
+      // The bare zodiac: the chart's own wheel would show the answer.
+      focus: NO_FOCUS,
       ask: firstFit(LIMITS.ask, `${w.cap} ${word} ${is}...`, `Their ${word} ${is}...`),
       right: f.name,
       wrong: [f.opposite, neighbour, random].map((s) => SIGN_FACTS[s].name),
@@ -438,8 +439,8 @@ function askChart(p: PersonChart, parts: readonly string[], rng: Rng): Parts | n
       focus: { ...NO_FOCUS, person: p.id },
       ask: firstFit(
         LIMITS.ask,
-        `Most of ${w.low} planets are in...`,
-        'Most of their planets are in...',
+        `${w.cap} strongest element is...`,
+        'Their strongest element is...',
       ),
       right: option(el),
       wrong: ELEMENTS.map(option),

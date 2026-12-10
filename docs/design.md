@@ -161,7 +161,7 @@ An item is one fact the player can be asked. Its id is a string.
 | `c.<P>.do.<body>` | Moon, Mercury, Venus, Mars | the scenario's `ask` (`self` for person 0, `care` for anyone else) | its `right` + 3 from the matching unhelpful pool |
 | `c.<P>.house.<planet>` | the ten planets, person 0 only, time known | "Which house holds your Mars?" | the house ("6th: work, health, daily routine") + 3 others |
 | `c.<P>.aspect.<a>-<b>` | the 4 tightest natal aspects among the ten planets, person 0 only | "Your Sun and Saturn make a…" | the kind + 3 other kinds |
-| `c.<P>.element` | everyone | "Most of your planets are in…" | the dominant element; the other 3 |
+| `c.<P>.element` | everyone | "Your strongest element is…" | the dominant element; the other 3 |
 | `c.<P>.ruler` | time known, person 0 only | "Your chart ruler is…" | the planet + 3 others |
 
 Person 0 with a known time: 11 + 11 + 4 + 10 + 4 + 1 + 1 = 42. Another person gets `sign` and `means` for Sun, Moon, `asc`, Mercury, Venus and Mars, `do` for the four, and `element`: up to 17.

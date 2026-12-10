@@ -49,18 +49,18 @@ Wave 5  T35 pwa, icon, readme, privacy, deploy check   ∥   T36 e2e + perf
 | T15 | Words: the slow planets in every sign | T00 | done |
 | T16 | Words: houses, aspects, teach cards, sky facts | T00 | done |
 | T17 | Words: the scenarios and the unhelpful moves | T00 | done |
-| T18 | The question maker | T01, T03, T04, words | todo |
-| T19 | The card on screen: its state machine | T00 | todo |
-| T20 | The wheel, large and small | T01, T06 | todo |
-| T21 | The card view: text, options, taps | T11 | todo |
+| T18 | The question maker | T01, T03, T04, words | done |
+| T19 | The card on screen: its state machine | T00 | done |
+| T20 | The wheel, large and small | T01, T06 | done |
+| T21 | The card view: text, options, taps | T11 | done |
 | T22 | Words: synastry, Sun and Moon pairs | T00 | done |
 | T23 | Words: synastry, the other pairs | T00 | done |
 | T24 | Words: the daily sky, affirmations, small things | T00 | done |
 | T25 | Words: everything Vesper says | T00 | done |
-| T26 | Vesper in a reading | T07, T25 | todo |
+| T26 | Vesper in a reading | T07, T25 | done |
 | T27 | The director: lessons, Checkpoints, review, Stargazing | T04, T18, T19 | todo |
-| T28 | HUD and juice | T06, T08 | todo |
-| T29 | The birth form and the People screen | T01, T02, T05, T10, T12 | todo |
+| T28 | HUD and juice | T06, T08 | done |
+| T29 | The birth form and the People screen | T01, T02, T05, T10, T12 | done |
 | T30 | Menus and flow: title, course, results, pause, settings, about, stats | T05, T10, T18 | todo |
 | T31 | My Chart and The Two of You | T03, T05, T11, T20 | todo |
 | T32 | Onboarding and the cast | T20, T26, T29 | todo |
