@@ -27,22 +27,20 @@ self.addEventListener('activate', (event) => {
 });
 
 // Cache-first: assets are content-hashed and a new deploy ships a new sw.js, which
-// the browser re-checks on every navigation. Navigations (any query string, e.g.
-// ?seed=) fall back to the cached index.html so the game launches offline.
+// the browser re-checks on every navigation. Navigations to the app (any query string,
+// e.g. ?seed=) are served the cached index.html so it launches offline; any other page
+// that was precached (the privacy policy) is served from the cache too.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
+    const app = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
     event.respondWith(
       caches
-        .match('index.html', { ignoreSearch: true, ignoreVary: true })
-        .then((hit) =>
-          (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) && hit
-            ? hit
-            : fetch(req).catch(() => hit ?? Response.error()),
-        ),
+        .match(app ? 'index.html' : req, { ignoreSearch: true, ignoreVary: true })
+        .then((hit) => hit ?? fetch(req)),
     );
     return;
   }

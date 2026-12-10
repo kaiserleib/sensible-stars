@@ -1,7 +1,7 @@
 {
   "name": "Sensible Stars",
-  "short_name": "Sensible Stars",
-  "description": "A birth-chart calculator with a course on top: learn your chart, and get advice that is good for anyone.",
+  "short_name": "Sensible",
+  "description": "A birth-chart calculator with a level-headed astrologer in it.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -10,7 +10,7 @@
   "orientation": "portrait",
   "background_color": "#080818",
   "theme_color": "#080818",
-  "categories": ["games"],
+  "categories": ["lifestyle", "entertainment"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

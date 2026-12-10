@@ -30,8 +30,11 @@ export const WEB_ICONS: Record<string, { size: number; style: IconStyle }> = {
 
 const MANIFEST = 'manifest.webmanifest';
 
+/** The other files in public/ a player can open: the policy and the third-party notices. */
+const PAGES = ['privacy.html', 'licenses.txt'];
+
 /** Precached besides the hashed entry assets. All relative, so any deploy path works. */
-export const STATIC_PRECACHE = ['./', 'index.html', MANIFEST, ...Object.keys(WEB_ICONS)];
+export const STATIC_PRECACHE = ['./', 'index.html', MANIFEST, ...PAGES, ...Object.keys(WEB_ICONS)];
 
 async function webIcon(root: string, path: string): Promise<Buffer | null> {
   const def = WEB_ICONS[path];
@@ -42,11 +45,21 @@ async function webIcon(root: string, path: string): Promise<Buffer | null> {
 
 type OutputChunk = Rollup.OutputChunk;
 
+/** A lazy chunk the browser build never loads: the native shell's code and its plugins. */
+export function isNativeOnly(moduleIds: readonly string[]): boolean {
+  return moduleIds.some((id) => /[\\/](platform[\\/]capacitor|@capacitor|@capgo)[\\/]/.test(id));
+}
+
 /**
- * The game's entry chunk plus everything it imports statically and its CSS: not the
- * lazy Capacitor chunk, and not the dev tool pages' own chunks.
+ * The app's entry chunk, everything it imports statically, its CSS, and the chunks it
+ * loads on demand (the city table), so every screen works offline. Left out: lazy chunks
+ * that are native-only, and the dev tool pages' own chunks.
  */
-export function entryFiles(bundle: Rollup.OutputBundle, entryName: string): string[] {
+export function entryFiles(
+  bundle: Rollup.OutputBundle,
+  entryName: string,
+  skipLazy: (moduleIds: readonly string[]) => boolean = isNativeOnly,
+): string[] {
   const chunks = new Map<string, OutputChunk>();
   for (const item of Object.values(bundle)) {
     if (item.type === 'chunk') chunks.set(item.fileName, item);
@@ -63,6 +76,10 @@ export function entryFiles(bundle: Rollup.OutputBundle, entryName: string): stri
       const d = chunks.get(dep);
       if (d) visit(d);
     }
+    for (const dep of c.dynamicImports) {
+      const d = chunks.get(dep);
+      if (d && !skipLazy(d.moduleIds)) visit(d);
+    }
   };
   visit(entry);
   return [...out].sort();
@@ -71,7 +88,7 @@ export function entryFiles(bundle: Rollup.OutputBundle, entryName: string): stri
 /**
  * Hand-rolled PWA support (smaller than vite-plugin-pwa/Workbox for one cache-first
  * worker): serves and emits the generated icons, and emits `sw.js` with a precache
- * list of the hashed entry assets. `CAP_ASSETS=1` also regenerates the native
+ * list of the hashed entry assets and the lazy chunks the browser build can load. `CAP_ASSETS=1` also regenerates the native
  * icons/splashes in ios/ and android/ from the same renderer.
  */
 export function pwa(opts: { entry: string; root: string }): Plugin {
@@ -98,7 +115,8 @@ export function pwa(opts: { entry: string; root: string }): Plugin {
         hash.update(source);
         this.emitFile({ type: 'asset', fileName, source });
       }
-      hash.update(readFileSync(join(opts.root, 'public', MANIFEST)));
+      for (const name of [MANIFEST, ...PAGES])
+        hash.update(readFileSync(join(opts.root, 'public', name)));
       const version = hash.digest('hex').slice(0, 12);
       this.emitFile({
         type: 'asset',
