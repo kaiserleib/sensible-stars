@@ -28,8 +28,15 @@ export interface ResultsData {
 
 /** What the birth form is for. */
 export interface BirthFormData {
-  /** The person being edited; omitted to add someone new. 0 is the player. */
-  personId?: number;
+  /** The person being edited; omitted or null to add someone new. 0 is the player. */
+  personId?: number | null;
+  /**
+   * The form is for the player: YOUR NAME, and no kind. Default: true when editing id 0,
+   * or when adding and there is no player yet.
+   */
+  isPlayer?: boolean;
+  /** Called with the saved person's id, or null on CANCEL. Default: back to People. */
+  onDone?: (personId: number | null) => void;
   /** Part of onboarding: goes on to the cast instead of back to People. */
   onboarding?: boolean;
 }
