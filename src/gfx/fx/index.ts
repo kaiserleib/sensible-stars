@@ -20,7 +20,6 @@ export {
   type ParticleKind,
   type RampId,
 } from './particles';
-export { SHAKE_MAX, Shake } from './shake';
 export { TOAST_TIME, Toasts } from './toasts';
 
 /**

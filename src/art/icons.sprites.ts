@@ -1,17 +1,5 @@
 // HUD, list, course-path and journal icons.
-import {
-  DUSK,
-  GOLD,
-  MOTH,
-  NIGHT,
-  PAPER,
-  PINK,
-  PLUM,
-  ROSE,
-  TEAL,
-  WHITE,
-  type ColorRamp,
-} from '../gfx/palette';
+import { DUSK, GOLD, MOTH, NIGHT, PAPER, PLUM, ROSE, TEAL, type ColorRamp } from '../gfx/palette';
 import { defineSprite } from '../gfx/sprite';
 import { paint, rampPal } from './grid';
 
@@ -34,20 +22,6 @@ function twoPal(a: ColorRamp, b: ColorRamp): Record<string, string> {
 function icon(id: string, palette: Record<string, string>, ...frames: string[]): void {
   defineSprite(id, { palette, frames });
 }
-
-// The scaffold's HUD still draws this until T28 replaces it. Not in the sprite list.
-icon(
-  'icon_life',
-  rampPal(PINK, WHITE),
-  `
-  .oo.oo.
-  olhobbo
-  ohlbbbo
-  obbbbdo
-  .obbdo.
-  ..odo..
-  ...o...`,
-);
 
 icon(
   'icon_pause',

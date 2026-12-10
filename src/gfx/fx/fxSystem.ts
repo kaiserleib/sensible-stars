@@ -4,14 +4,11 @@ import { platform, type HapticKind } from '../../platform';
 import { WORLD_W } from '../../sim/types';
 import type { DrawLayer, System, World } from '../../sim/world';
 import type { Renderer } from '../renderer';
-import { requestHitstop } from './hitstop';
 import { PK, ParticlePool, type RampId } from './particles';
-import { ScorePopups } from './popups';
-import { Shake } from './shake';
 import { Toasts } from './toasts';
 
 export const FX_Z = 70;
-/** Above the playfield, below the HUD (100): toasts never shake. */
+/** Above the playfield, below the HUD (100). */
 export const FX_OVERLAY_Z = 95;
 
 let hapticsEnabled = true;
@@ -28,38 +25,31 @@ export function hapticsAreEnabled(): boolean {
 export interface FxOptions {
   /** Default: `platform.haptics.impact`, when haptics are enabled. */
   haptic?: (kind: HapticKind) => void;
-  /** Default: `requestHitstop` (gated, wired to the loop by main.ts). */
-  hitstop?: (dur: number) => void;
 }
 
 function defaultHaptic(kind: HapticKind): void {
   if (hapticsEnabled) platform.haptics.impact(kind);
 }
 
-function defaultHitstop(dur: number): void {
-  requestHitstop(dur);
-}
-
 /**
- * Listens to world events and draws the juice. Never writes world state and
- * never touches `world.rng`: it has its own rng, so having fx attached can't
- * change the sim.
+ * The generic effects: a particle pool, toasts and haptics. Never writes world state and
+ * never touches `world.rng`: it has its own rng, so having fx attached can't change the sim.
+ *
+ * This app has no shake, no hitstop and no flashing (docs/art-direction.md → Rules), so
+ * the scaffold's reactions to `shake`, `hitstop` and `scoreChanged` are gone: nothing here
+ * listens to them. The reading's own effects are in src/game/juice.
  */
 export class Fx {
   readonly particles = new ParticlePool();
-  readonly shake = new Shake();
   readonly toasts = new Toasts();
-  readonly popups = new ScorePopups();
 
   private rng: Rng = createRng('fx');
   private offs: (() => void)[] = [];
   private tick = 0;
   private readonly haptic: (kind: HapticKind) => void;
-  private readonly hitstop: (dur: number) => void;
 
   constructor(opts: FxOptions = {}) {
     this.haptic = opts.haptic ?? defaultHaptic;
-    this.hitstop = opts.hitstop ?? defaultHitstop;
   }
 
   /** Subscribes to `w.events` and resets all effects. Returns an unsubscribe. */
@@ -69,14 +59,7 @@ export class Fx {
     this.rng = createRng(`${w.run.seed}#fx`);
     this.clear();
     const ev = w.events;
-    this.offs = [
-      // This app's own reactions live in src/game/juice; fx keeps only the generic ones.
-      ev.on('scoreChanged', this.onScoreChanged),
-      ev.on('shake', this.onShake),
-      ev.on('hitstop', this.onHitstop),
-      ev.on('haptic', this.onHaptic),
-      ev.on('toast', this.onToast),
-    ];
+    this.offs = [ev.on('haptic', this.onHaptic), ev.on('toast', this.onToast)];
     return () => this.detach();
   }
 
@@ -87,27 +70,22 @@ export class Fx {
 
   clear(): void {
     this.particles.clear();
-    this.shake.reset();
     this.toasts.clear();
-    this.popups.clear();
   }
 
   update(dt: number): void {
     this.tick++;
     this.particles.update(dt);
-    this.popups.update(dt);
     this.toasts.update(dt);
-    this.shake.update(dt, this.rng);
   }
 
-  /** Playfield effects: everything that shakes with the world. */
+  /** Playfield effects. */
   draw(r: Renderer, alpha = 1): void {
     // Seconds behind the latest tick this frame shows (0 at alpha 1).
     this.particles.draw(r, this.tick, (1 - alpha) / 60);
-    this.popups.draw(r, this.tick);
   }
 
-  /** Banners: drawn unshaken, over everything but the HUD. */
+  /** Banners: over everything but the HUD. */
   drawOverlay(r: Renderer): void {
     this.toasts.draw(r, WORLD_W);
   }
@@ -166,12 +144,6 @@ export class Fx {
 
   // Listeners copy what they need off the payload and never keep it.
 
-  private readonly onScoreChanged = (p: GameEvents['scoreChanged']): void => {
-    if (p.delta > 0) this.popups.spawn(p.x, p.y, p.delta);
-  };
-
-  private readonly onShake = (p: GameEvents['shake']): void => this.shake.add(p.mag, p.dur);
-  private readonly onHitstop = (p: GameEvents['hitstop']): void => this.hitstop(p.dur);
   private readonly onHaptic = (p: GameEvents['haptic']): void => this.haptic(p.kind);
   private readonly onToast = (p: GameEvents['toast']): void => this.toasts.push(p.text);
 }
@@ -199,16 +171,6 @@ export const fxSystem: System = {
 
 export const fxLayers: readonly DrawLayer[] = [
   {
-    // Before the background (z 0), so the whole playfield shakes together.
-    name: 'fxShake',
-    z: -1,
-    draw(w, r) {
-      const fx = instances.get(w);
-      r.shakeX = fx ? fx.shake.x : 0;
-      r.shakeY = fx ? fx.shake.y : 0;
-    },
-  },
-  {
     name: 'fx',
     z: FX_Z,
     draw(w, r, alpha) {
@@ -219,8 +181,6 @@ export const fxLayers: readonly DrawLayer[] = [
     name: 'fxOverlay',
     z: FX_OVERLAY_Z,
     draw(w, r) {
-      r.shakeX = 0;
-      r.shakeY = 0;
       instances.get(w)?.drawOverlay(r);
     },
   },
