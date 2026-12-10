@@ -4,6 +4,13 @@ export interface SpriteOpts {
   alpha?: number;
   frame?: number;
   flipX?: boolean;
+  /**
+   * Draws every opaque pixel in this `#rrggbb` instead of the sprite's own colors, so a
+   * one-color glyph needs no sprite per color. One sheet is baked per (sprite, color) on
+   * first use: pass palette colors, not a color computed per frame. `flash` wins over it,
+   * and it is ignored on a rotated draw.
+   */
+  tint?: string;
 }
 
 /** `x, y` is the text's top-left (top-center/right with `align`); 1 px drop shadow by default. */

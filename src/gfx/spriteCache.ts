@@ -161,6 +161,8 @@ export interface CompiledSprite {
   readonly roy: number;
   rotSheet: HTMLCanvasElement | null;
   rotFlashSheet: HTMLCanvasElement | null;
+  /** Tinted copies of `sheet` by `#rrggbb`, baked on first use. */
+  readonly tints: Map<string, HTMLCanvasElement>;
   readonly pixels: readonly PixelBuffer[];
   readonly pivotX: number;
   readonly pivotY: number;
@@ -242,6 +244,7 @@ function compile(e: SpriteEntry): CompiledSprite {
     roy: Math.floor(rs.h / 2),
     rotSheet: null,
     rotFlashSheet: null,
+    tints: new Map(),
     pixels,
     pivotX: pivot.x,
     pivotY: pivot.y,
@@ -279,6 +282,22 @@ export function flashSheet(c: CompiledSprite): HTMLCanvasElement {
     );
   }
   return c.flashSheet;
+}
+
+/** `sheet` with every opaque pixel in `color` (`#rrggbb`). */
+export function tintSheet(c: CompiledSprite, color: string): HTMLCanvasElement {
+  let s = c.tints.get(color);
+  if (!s) {
+    const rgb = parseHex(c.id, color);
+    s = sheetOf(
+      c.pixels.map((p) => silhouette(p, rgb)),
+      c.frames,
+      c.w,
+      c.h,
+    );
+    c.tints.set(color, s);
+  }
+  return s;
 }
 
 export function rotSheet(c: CompiledSprite): HTMLCanvasElement {
