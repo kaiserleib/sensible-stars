@@ -493,12 +493,12 @@ describe('the journal prompt', () => {
     const even = journalPrompt(sky, you, DAY);
     const odd = journalPrompt(sky, you, DAY + 1);
     expect(even).toEqual({
-      id: `phase.waxing.${(DAY * 5 + sun) % 12}`,
-      text: JOURNAL_TEXT.phase.waxing[(DAY * 5 + sun) % 12],
+      id: `phase.waxing.${(Math.floor(DAY / 2) * 5 + sun) % 12}`,
+      text: JOURNAL_TEXT.phase.waxing[(Math.floor(DAY / 2) * 5 + sun) % 12],
     });
     expect(odd).toEqual({
-      id: `moon.capricorn.${((DAY + 1) * 5 + sun) % 3}`,
-      text: JOURNAL_TEXT.moon.capricorn[((DAY + 1) * 5 + sun) % 3],
+      id: `moon.capricorn.${(Math.floor((DAY + 1) / 2) * 5 + sun) % 3}`,
+      text: JOURNAL_TEXT.moon.capricorn[(Math.floor((DAY + 1) / 2) * 5 + sun) % 3],
     });
     expect(journalPromptText(even.id)).toBe(even.text);
     expect(journalPromptText(odd.id)).toBe(odd.text);

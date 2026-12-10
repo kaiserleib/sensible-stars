@@ -42,7 +42,6 @@ bindWasdNav((dx, dy) => {
   const top = scenes.top;
   if (isUiScene(top)) top.onUi({ kind: 'nav', dx, dy });
 });
-setInputSettingsProvider(getSettings);
 // DOM text fields (names, city search, journal pages) are laid over this canvas.
 setTextFieldHost({ canvas, layout: () => display.layout });
 

@@ -32,31 +32,31 @@ Wave 5  T35 pwa, icon, readme, privacy, deploy check   ∥   T36 e2e + perf
 | ID | Title | Depends on | Status |
 |---|---|---|---|
 | T00 | Scaffold, contracts, module stubs | — | done |
-| T01 | The chart calculator | T00 | todo |
-| T02 | Places: the city table and search | T00 | todo |
-| T03 | Lore: turning a chart into words | T00 | todo |
-| T04 | The scheduler | T00 | todo |
-| T05 | Save data: people, memory, progress, streak, the small thing | T00 | todo |
-| T06 | Art kit: glyphs, icons, constellations, stars | T00 | todo |
-| T07 | Vesper: her sprites | T00 | todo |
-| T08 | Sound effects | T00 | todo |
-| T09 | Music: three quiet loops | T00 | todo |
-| T10 | Menu theme: the night sky, panels, buttons, logo | T00 | todo |
-| T11 | Widgets: the three-part card, options, scrolling lists | T00 | todo |
-| T12 | Widgets: the text field, steppers, toggles | T00 | todo |
-| T13 | Words: Sun, Moon and rising in every sign | T00 | todo |
-| T14 | Words: Mercury, Venus and Mars in every sign | T00 | todo |
-| T15 | Words: the slow planets in every sign | T00 | todo |
-| T16 | Words: houses, aspects, teach cards, sky facts | T00 | todo |
-| T17 | Words: the scenarios and the unhelpful moves | T00 | todo |
+| T01 | The chart calculator | T00 | done |
+| T02 | Places: the city table and search | T00 | done |
+| T03 | Lore: turning a chart into words | T00 | done |
+| T04 | The scheduler | T00 | done |
+| T05 | Save data: people, memory, progress, streak, the small thing | T00 | done |
+| T06 | Art kit: glyphs, icons, constellations, stars | T00 | done |
+| T07 | Vesper: her sprites | T00 | done |
+| T08 | Sound effects | T00 | done |
+| T09 | Music: three quiet loops | T00 | done |
+| T10 | Menu theme: the night sky, panels, buttons, logo | T00 | done |
+| T11 | Widgets: the three-part card, options, scrolling lists | T00 | done |
+| T12 | Widgets: the text field, steppers, toggles | T00 | done |
+| T13 | Words: Sun, Moon and rising in every sign | T00 | done |
+| T14 | Words: Mercury, Venus and Mars in every sign | T00 | done |
+| T15 | Words: the slow planets in every sign | T00 | done |
+| T16 | Words: houses, aspects, teach cards, sky facts | T00 | done |
+| T17 | Words: the scenarios and the unhelpful moves | T00 | done |
 | T18 | The question maker | T01, T03, T04, words | todo |
 | T19 | The card on screen: its state machine | T00 | todo |
 | T20 | The wheel, large and small | T01, T06 | todo |
 | T21 | The card view: text, options, taps | T11 | todo |
-| T22 | Words: synastry, Sun and Moon pairs | T00 | todo |
-| T23 | Words: synastry, the other pairs | T00 | todo |
-| T24 | Words: the daily sky, affirmations, small things | T00 | todo |
-| T25 | Words: everything Vesper says | T00 | todo |
+| T22 | Words: synastry, Sun and Moon pairs | T00 | done |
+| T23 | Words: synastry, the other pairs | T00 | done |
+| T24 | Words: the daily sky, affirmations, small things | T00 | done |
+| T25 | Words: everything Vesper says | T00 | done |
 | T26 | Vesper in a reading | T07, T25 | todo |
 | T27 | The director: lessons, Checkpoints, review, Stargazing | T04, T18, T19 | todo |
 | T28 | HUD and juice | T06, T08 | todo |
@@ -68,8 +68,8 @@ Wave 5  T35 pwa, icon, readme, privacy, deploy check   ∥   T36 e2e + perf
 | T34 | Integration, bots, balance, dev saves | all before | todo |
 | T35 | PWA, icon, README, privacy page, deploy check | T34 | todo |
 | T36 | End-to-end tests and performance | T34 | todo |
-| T37 | The journal store | T00 | todo |
-| T38 | Words: the journal prompts | T00 | todo |
+| T37 | The journal store | T00 | done |
+| T38 | Words: the journal prompts | T00 | done |
 | T39 | The journal: tonight's page and every page before it | T03, T05, T11, T12, T37, T38 | todo |
 
 ## Rules for every ticket
@@ -112,7 +112,7 @@ A worked example, the Moon in Capricorn (`INNER.moon.capricorn`):
     '{name} feels safe when things are in order. Worry tends to come out as work: when {name} is busiest, something may be weighing.',
   affirmation: 'I am allowed to rest before everything is finished.',
   smallThing: 'Pick the time you stop working tonight, and tell one person what it is.',
-  care: 'Take one job off the list for {name} without being asked, then ask how the day really went.',
+  care: 'Ask {name} which job you can take off the list, then ask how the day really went.',
 }
 ```
 

@@ -79,7 +79,7 @@ Drawn by `src/ui/wheel.ts` with pixel plotting, at any radius from 40 to 100 px.
 | Glyphs | 9×9 | Tap targets around them are 24×24 on the large wheel; the nearest glyph within 14 px wins |
 | Vesper in a reading | 32×32 | Sits right of the mini wheel; her bubble is a `PAPER` panel up to 150 px wide, 3 lines |
 | A card | 216 wide | `PAPER.light` body, 1 px `PAPER.dark` edge, a 2 px `PLUM.base` band on the left of each of the three parts with its label (`TRADITION SAYS`, `SAY IT`, `THE SMALL THING`) in the `small` font |
-| An option | 216×30 | `PLUM.dark` body, `PLUM.light` edge; pressed `PLUM.base`; right (feedback) `GOLD.dark` body with a `GOLD.light` edge; picked-and-wrong `DUSK.dark` with `DUSK.base` text |
+| An option | 216×30 | `PLUM.dark` body, `PLUM.light` edge; pressed `PLUM.base`; right (feedback) `GOLD.dark` body with a `GOLD.light` edge; picked-and-wrong `DUSK.dark` with `DUSK.light` text (dimmed, still readable) |
 
 ## Backgrounds
 One night sky for every screen (`drawNight(r, t)` in `src/ui/night.ts`): a vertical gradient in four bands from `NIGHT.outline` (top) to `NIGHT.base` (bottom), about 70 stars placed from a presentation rng seeded once (so the sky is the same every visit), a tenth of them twinkling on a 2 to 5 s cycle, and one slow shooting star every 40 to 90 s. On the title, a window frame and a candle stub sit at the bottom edge, 24 px tall.

@@ -58,7 +58,13 @@ export const BANNED: readonly string[] = [
  * Ordinary words that contain a banned one ("heal" in "health"). They are taken out of a
  * string before the banned words are looked for, so they are safe to use.
  */
-export const NOT_BANNED: readonly string[] = ['health', 'secure', 'obscure', 'investigat'];
+export const NOT_BANNED: readonly string[] = [
+  'health',
+  'secure',
+  'obscure',
+  'investigat',
+  'shoulder',
+];
 
 /** Banned as well, except in the unhelpful pools, whose job is to name the bad idea. */
 export const BANNED_MOVES: readonly string[] = [

@@ -5,7 +5,7 @@
 import type { OuterReadings } from '../types';
 
 /** Opens every Uranus, Neptune and Pluto tradition: these signs belong to a generation. */
-const SHARED = 'You share this with everyone born within a few years of you.';
+const SHARED = 'You share this with everyone born around when you were.';
 
 export const OUTER: OuterReadings = {
   jupiter: {
@@ -100,7 +100,7 @@ export const OUTER: OuterReadings = {
     pisces: {
       short: 'Grows by kindness and imagination',
       tradition:
-        'Jupiter is the old ruler of this sign. You grow by kindness and imagination, and people tend to be kind back. You overdo it by giving until nothing is left.',
+        'You grow by kindness and imagination, and people tend to be kind back. You overdo it by giving until nothing is left.',
       affirmation: 'I can give a lot and still keep some for myself.',
       smallThing:
         'Do one small kind thing for a stranger today, like holding a door, and tell nobody about it.',
@@ -190,7 +190,7 @@ export const OUTER: OuterReadings = {
     aquarius: {
       short: 'Builds on principle, for the group',
       tradition:
-        'Saturn is the old ruler of this sign. You hold yourself to your principles, and you are hard on yourself about where you fit. You are the one who keeps a group fair.',
+        'You hold yourself to your principles, and you are hard on yourself about where you fit. You are the one who keeps a group fair.',
       affirmation: 'I belong, even when I disagree with everyone in the room.',
       smallThing:
         'Choose one friend to message on the same day each week, and send the first message today.',

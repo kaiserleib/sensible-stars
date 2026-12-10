@@ -42,7 +42,7 @@ describe('OUTER', () => {
   it('says the slow three are shared by a generation', () => {
     for (const body of ['uranus', 'neptune', 'pluto'] as const) {
       for (const sign of SIGNS) {
-        expect(OUTER[body][sign].tradition).toMatch(/^You share this with everyone born within/);
+        expect(OUTER[body][sign].tradition).toMatch(/^You share this with everyone born around/);
       }
     }
   });

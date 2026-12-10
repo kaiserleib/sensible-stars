@@ -44,7 +44,7 @@ export const OPTION_LOOKS: Readonly<Record<OptionState, Look>> = {
   idle: { body: PLUM.dark, edge: PLUM.light, text: PAPER.light },
   pressed: { body: PLUM.base, edge: PLUM.hot, text: PAPER.hot },
   right: { body: GOLD.dark, edge: GOLD.light, text: GOLD.hot },
-  wrong: { body: DUSK.dark, edge: DUSK.base, text: DUSK.base },
+  wrong: { body: DUSK.dark, edge: DUSK.base, text: DUSK.light },
   dim: { body: PLUM.outline, edge: PLUM.dark, text: DUSK.light },
   locked: { body: NIGHT.dark, edge: DUSK.dark, text: DUSK.base },
 };

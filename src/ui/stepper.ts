@@ -20,7 +20,7 @@ export const HOLD_FAST_RATE = 20;
 
 const LABEL_H = 10;
 // T08 adds `tick` to the presets; until then the audio module ignores an unknown id.
-const TICK = 'tick' as SfxId;
+const TICK: SfxId = 'tick';
 
 /** The stepper's and the toggle's change sound. */
 export function tickSfx(): void {

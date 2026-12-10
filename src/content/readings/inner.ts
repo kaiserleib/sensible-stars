@@ -239,7 +239,7 @@ const MOON: BySign = {
       '{name} feels safe when things are in order. Worry tends to come out as work: when {name} is busiest, something may be weighing.',
     affirmation: 'I am allowed to rest before everything is finished.',
     smallThing: 'Pick the time you stop working tonight, and tell one person what it is.',
-    care: 'Take one job off the list for {name} without being asked, then ask how the day really went.',
+    care: 'Ask {name} which job you can take off the list, then ask how the day really went.',
   },
   aquarius: {
     short: 'Steps back to think feelings over',

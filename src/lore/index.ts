@@ -387,7 +387,7 @@ export function journalPrompt(sky: Sky, you: PersonChart, day: number): JournalP
   const key = natal ? moon.sign : phaseGroup(sky.phase);
   const set = promptSet(kind, key) ?? [];
   const sun = signIndex(you.chart.placements.sun.sign);
-  const n = mod(day * 5 + sun, set.length);
+  const n = mod(Math.floor(day / 2) * 5 + sun, set.length);
   return { id: `${kind}.${key}.${n}`, text: set[n] ?? '' };
 }
 
