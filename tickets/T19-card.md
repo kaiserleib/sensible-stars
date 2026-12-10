@@ -1,5 +1,5 @@
 # T19 — The card on screen: its state machine
-Status: todo
+Status: done
 Wave: 2 · Depends on: T00 · Blocks: T27
 
 ## Goal
@@ -26,9 +26,9 @@ Everything else is read-only.
 Through `createHeadlessGame()` with a tiny test director that shows cards: each transition; each lock (a choice one tick too early is ignored, one tick later is taken); out-of-range options; replacing a card; the events and their payloads in order; nothing happens when the phase is `over`; determinism.
 
 ## Acceptance criteria
-- [ ] `showCard` and `clearCard` are exported and the module is the one already listed in `modules.ts`
-- [ ] Every transition and lock is tested
-- [ ] build, test, lint pass; committed
+- [x] `showCard` and `clearCard` are exported and the module is the one already listed in `modules.ts`
+- [x] Every transition and lock is tested
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 Which card comes next, memory, XP, misses (T27). Drawing (T21).
@@ -37,7 +37,14 @@ Which card comes next, memory, XP, misses (T27). Drawing (T21).
 Writes `world.card`. Emits `cardShown`, `cardGraded`, `cardOver`, `sfx`, `haptic`.
 
 ## Contract changes
-*(Filled in by the implementer.)*
+None. `showCard`, `clearCard` and `cardModule` keep the stub's signatures. Added exports from `src/game/card`: `runPitch(streak)`, `RUN_AT`, `RUN_PITCH_STEP`, `RUN_PITCH_STEPS`.
 
 ## Notes
-*(Filled in by the implementer.)*
+- **Ticks and locks.** The system adds `dt` to `t` before it looks at the press, so a card shown by the director (which runs first) has `t = dt` at the end of that same tick. A lock of 0.4 s is passed on the 24th tick counting the one the card was shown in; 0.25 s on the 15th; 0.5 s on the 30th (feedback: counting from the tick after the answer). A 1e-9 tolerance keeps float drift from adding a tick.
+- **`t` runs in `idle` and when the phase is `over` too**: it is "seconds in this phase" for whoever draws. Presses are ignored when `world.phase` is not `play`; `showCard` itself does not check the phase (the director owns that).
+- **Order on an answer:** state is set to `feedback` (`picked`, `right`, `t = 0`), then `cardGraded`, then `sfx` (`chime` / `chime_hi` / `hm`), then `haptic light` for a right answer. So a director's own sound for a miss (`candle`, `close_book`) is emitted before `hm`. The streak is read before `cardGraded`, because the director moves it inside that event.
+- **`chime_hi` pitch** is `1 + 0.03 * (streak - 3)`: 1.00 on the 4th in a row, 1.03 on the 5th. The ticket gives no ceiling; I capped it at 10 steps (1.30) so a long Stargazing run does not turn shrill. The three numbers live in `src/game/card/index.ts` rather than `src/content/`, which this ticket does not own: move them to `content/timing.ts` or an audio table if someone wants them with the other tunables.
+- **`showCard` emits `sfx page` after `cardShown`.** Not heard: nothing here was listened to.
+- **No highlight or focus state** was added to `CardState` (the stub's header suggested it might be needed): the ticket does not ask for it and T21 can read `picked`, `right`, `card.correct` and `t`.
+- **Tests** are in `src/game/card/card.test.ts`. They build the game with `createGame({ modules: [testDirector, cardModule] })` rather than `createHeadlessGame()`, because the headless game always includes the real (for now stub) director, which shows its own cards whenever the card is idle. One last test runs through `createHeadlessGame()` with whatever director is there, and is written to survive T27 (it accepts a teach card first).
+- Not verified: anything by ear or by eye (no drawing in this ticket). `npm run e2e` was not run.
