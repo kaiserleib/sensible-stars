@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { HUES, isSnesColor, mix, OUTLINE, RAMPS, snes, UI } from './palette';
+import {
+  DUSK,
+  GOLD,
+  HUES,
+  isSnesColor,
+  mix,
+  NIGHT,
+  OUTLINE,
+  PAPER,
+  PLUM,
+  RAMPS,
+  snes,
+  TEAL,
+  UI,
+} from './palette';
 
 describe('snes()', () => {
   it('rounds each channel to the nearest multiple of 8', () => {
@@ -75,6 +89,25 @@ describe('palette', () => {
     ]) {
       expect(UI, k).toHaveProperty(k);
     }
+  });
+
+  it('points the UI roles at the night ramps, with no gradient and nothing pure black', () => {
+    expect(UI.windowTop).toBe(NIGHT.dark);
+    expect(UI.windowBottom).toBe(NIGHT.dark);
+    expect(UI.border).toBe(PLUM.light);
+    expect(UI.borderOuter).toBe(NIGHT.outline);
+    expect(UI.text).toBe(PAPER.light);
+    expect(UI.textDim).toBe(DUSK.light);
+    expect(UI.textGold).toBe(GOLD.light);
+    expect(UI.select).toBe(PLUM.base);
+    expect(UI.barFill).toBe(TEAL.base);
+    expect(UI.barBack).toBe(NIGHT.dark);
+    const ours = new Set<string>(
+      [NIGHT, PLUM, GOLD, PAPER, TEAL, DUSK, RAMPS.ROSE, RAMPS.MOTH].flatMap((r) =>
+        Object.values(r as Record<string, string>),
+      ),
+    );
+    for (const [k, v] of Object.entries(UI)) expect(ours.has(v), `UI.${k} = ${v}`).toBe(true);
   });
 
   it('outline is dark but not pure black', () => {

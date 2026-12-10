@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ScenePointer } from '../engine/scene';
 import { debugSave } from './debugSaves';
 import { wasdNav } from './keys';
+import { BANDS_GOLD, DIM, GOLD, ITEM, TEXT } from './draw';
+import { GOLD as GOLD_RAMP, PAPER, UI } from '../gfx/palette';
 import { logoLines } from './logo';
 import { hitTest, Menu, navTarget, type MenuItem } from './menu';
 import { countUp, formatScore } from './results';
@@ -139,6 +141,19 @@ describe('logo', () => {
     expect(logoLines('TWO WORDS')).toEqual(['TWO', 'WORDS']);
     expect(logoLines('  SOLO ')).toEqual(['SOLO']);
     expect(logoLines().length).toBeGreaterThan(0);
+  });
+});
+
+describe('theme', () => {
+  it('exports the text colors under their old names', () => {
+    expect(TEXT).toBe(PAPER.light);
+    expect(DIM).toBe(UI.textDim);
+    expect(GOLD).toBe(GOLD_RAMP.light);
+    expect(ITEM).toBe(PAPER.base);
+  });
+
+  it('bands headings down the gold ramp', () => {
+    expect(BANDS_GOLD).toEqual([GOLD_RAMP.hot, GOLD_RAMP.light, GOLD_RAMP.base, GOLD_RAMP.dark]);
   });
 });
 

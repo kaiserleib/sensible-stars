@@ -1,26 +1,32 @@
 import { drawText, getFont, measure } from '../gfx/font';
-import { CYAN, PINK, UI, VIOLET, VOID, WHITE, YELLOW, type ColorRamp } from '../gfx/palette';
+import { DUSK, GOLD as GOLD_RAMP, PAPER, PLUM, ROSE, TEAL, UI } from '../gfx/palette';
+import type { ColorRamp } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
 import { getCompiled } from '../gfx/spriteCache';
+import { drawCursor, drawWindow } from '../gfx/ui';
 import type { MenuItem } from './menu';
+import { drawNight } from './night';
+
+export { drawNight, drawSill, SILL_H, type NightOpts } from './night';
 
 export const TEXT = UI.text;
 export const DIM = UI.textDim;
 export const GOLD = UI.textGold;
-export const ITEM = CYAN.light;
+/** A button's label when it is not the focused one. */
+export const ITEM = PAPER.base;
 
 /** Darkens everything drawn so far (overlays over a frozen scene). */
 export function dim(r: Renderer, alpha = 0.6): void {
   const ctx = r.ctx;
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = VOID.void;
+  ctx.fillStyle = UI.borderOuter;
   ctx.fillRect(0, 0, r.width, r.height);
   ctx.globalAlpha = 1;
 }
 
 /**
- * Overlay window: dark glass with a two-tone border and pixel-cut corners.
- * (x, y, w, h) is the outer box.
+ * Overlay window (see `drawWindow`). (x, y, w, h) is the outer box. `accent` re-tints
+ * the border with that ramp's `light`; leave it out for the usual plum.
  */
 export function drawPanel(
   r: Renderer,
@@ -28,39 +34,15 @@ export function drawPanel(
   y: number,
   w: number,
   h: number,
-  accent: ColorRamp = VIOLET,
+  accent?: ColorRamp,
 ): void {
-  x = Math.round(x);
-  y = Math.round(y);
-  w = Math.round(w);
-  h = Math.round(h);
-  const ctx = r.ctx;
-  ctx.globalAlpha = 0.9;
-  r.rect(x + 2, y + 2, w - 4, h - 4, VOID.void);
-  ctx.globalAlpha = 0.5;
-  // A lighter band under the top edge, like light catching the glass.
-  r.rect(x + 2, y + 2, w - 4, 10, VOID.indigo);
-  r.rect(x + 2, y + 12, w - 4, 6, VOID.indigo);
-  ctx.globalAlpha = 1;
-  const edge = (inset: number, color: string): void => {
-    const x0 = x + inset;
-    const y0 = y + inset;
-    const ww = w - inset * 2;
-    const hh = h - inset * 2;
-    r.rect(x0 + 2, y0, ww - 4, 1, color);
-    r.rect(x0 + 2, y0 + hh - 1, ww - 4, 1, color);
-    r.rect(x0, y0 + 2, 1, hh - 4, color);
-    r.rect(x0 + ww - 1, y0 + 2, 1, hh - 4, color);
-    r.rect(x0 + 1, y0 + 1, 1, 1, color);
-    r.rect(x0 + ww - 2, y0 + 1, 1, 1, color);
-    r.rect(x0 + 1, y0 + hh - 2, 1, 1, color);
-    r.rect(x0 + ww - 2, y0 + hh - 2, 1, 1, color);
-  };
-  edge(0, accent.dark);
-  edge(1, accent.light);
+  drawWindow(r, x, y, w, h, accent ? accent.light : UI.border);
 }
 
-/** The pink bar behind the focused item. */
+/** Space a left-aligned label leaves for the cursor on the focused row. */
+const LABEL_X = 13;
+
+/** The bar behind the focused item, with the menu arrow at its left. Steady: `t` only leans the arrow. */
 export function drawSelectBar(
   r: Renderer,
   x: number,
@@ -69,16 +51,23 @@ export function drawSelectBar(
   h: number,
   t: number,
 ): void {
-  // A slow breath between two pinks, stepped so it stays on the palette.
-  const lit = Math.floor(t * 2.5) % 2 === 0;
-  r.rect(x + 1, y, w - 2, h, PINK.dark);
-  r.rect(x, y + 1, w, h - 2, PINK.dark);
-  r.rect(x + 1, y + 1, w - 2, h - 2, lit ? PINK.base : UI.select);
-  r.rect(x + 2, y + 1, w - 4, 1, PINK.light);
-  r.rect(x + 2, y + h - 2, w - 4, 1, PINK.dark);
-  // End caps: a hot notch on each side.
-  r.rect(x + 1, y + 3, 1, h - 6, PINK.hot);
-  r.rect(x + w - 2, y + 3, 1, h - 6, PINK.hot);
+  r.rect(x, y, w, h, PLUM.light);
+  r.rect(x + 1, y + 1, w - 2, h - 2, UI.select);
+  drawCursor(r, x + 9, y + Math.floor(h / 2), t);
+}
+
+/** An option's plate: a body with a 1 px edge. */
+function drawPlate(
+  r: Renderer,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  body: string,
+  edge: string,
+): void {
+  r.rect(x, y, w, h, edge);
+  r.rect(x + 1, y + 1, w - 2, h - 2, body);
 }
 
 export interface ButtonOpts {
@@ -100,25 +89,29 @@ export function textY(y: number, h: number): number {
   return y + Math.floor((h - 8) / 2);
 }
 
-/** A menu item: label (and optional value), the pink bar when focused, 1 px press nudge. */
+/**
+ * A menu item in the option look: `PLUM.dark` body with a `PLUM.light` edge, the select
+ * bar when focused, `PLUM.base` and a 1 px settle while pressed, `DUSK` when disabled.
+ */
 export function drawButton(r: Renderer, it: MenuItem, label: string, o: ButtonOpts): void {
-  const p = o.pressed ? 1 : 0;
+  const p = o.pressed && !o.disabled ? 1 : 0;
   const y = it.y + p;
-  if (o.focused) {
+  if (o.disabled) {
+    if (!o.bare) drawPlate(r, it.x, y, it.w, it.h, DUSK.dark, DUSK.base);
+  } else if (o.focused) {
     drawSelectBar(r, it.x, y, it.w, it.h, o.t);
+  } else if (o.pressed) {
+    drawPlate(r, it.x, y, it.w, it.h, PLUM.base, PLUM.light);
   } else if (!o.bare) {
-    r.ctx.globalAlpha = 0.55;
-    r.rect(it.x + 1, y, it.w - 2, it.h, VOID.void);
-    r.ctx.globalAlpha = 1;
-    r.rect(it.x + 2, y + it.h - 1, it.w - 4, 1, VOID.grid);
+    drawPlate(r, it.x, y, it.w, it.h, PLUM.dark, PLUM.light);
   }
-  const color = o.disabled ? DIM : (o.color ?? (o.focused ? WHITE : ITEM));
+  const color = o.disabled ? DIM : (o.color ?? (o.focused || o.pressed ? PAPER.hot : ITEM));
   const ty = textY(y, it.h);
   if (o.value === undefined) {
     r.text(label, it.x + it.w / 2, ty, { align: 'center', color });
     return;
   }
-  r.text(label, it.x + 8, ty, { color });
+  r.text(label, it.x + LABEL_X, ty, { color });
   r.text(o.value, it.x + it.w - 8, ty, { align: 'right', color: o.valueColor ?? color });
 }
 
@@ -145,11 +138,10 @@ export function drawPipRow(
   for (let i = 0; i < total; i++) {
     const x = s.x + i * (s.pw + 2);
     const on = i < lit;
-    r.rect(x, y, s.pw, 8, o.focused ? PINK.outline : VOID.indigo);
+    r.rect(x, y, s.pw, 8, UI.barBack);
     if (!on) continue;
-    r.rect(x + 1, y + 1, s.pw - 2, 6, o.focused ? WHITE : CYAN.base);
-    r.rect(x + 1, y + 1, s.pw - 2, 1, o.focused ? WHITE : CYAN.hot);
-    r.rect(x + 1, y + 6, s.pw - 2, 1, o.focused ? PINK.hot : CYAN.dark);
+    r.rect(x + 1, y + 1, s.pw - 2, 6, o.focused ? PAPER.light : UI.barFill);
+    r.rect(x + 1, y + 1, s.pw - 2, 1, o.focused ? PAPER.hot : UI.barHigh);
   }
 }
 
@@ -172,13 +164,17 @@ export function drawSpriteScaled(
 
 const bigCache = new Map<string, HTMLCanvasElement>();
 
-/** Top-to-bottom color bands for headings. */
-export const BANDS_GOLD: readonly string[] = [YELLOW.hot, YELLOW.light, YELLOW.base, PINK.base];
-export const BANDS_CYAN: readonly string[] = [WHITE, CYAN.hot, CYAN.light, CYAN.base];
-export const BANDS_PINK: readonly string[] = [WHITE, PINK.hot, PINK.light, PINK.base];
+/** Top-to-bottom color bands for headings. Headings are gold; the others are for accents. */
+export const BANDS_GOLD: readonly string[] = rampBands(GOLD_RAMP);
+export const BANDS_PAPER: readonly string[] = rampBands(PAPER);
+export const BANDS_TEAL: readonly string[] = rampBands(TEAL);
+export const BANDS_ROSE: readonly string[] = rampBands(ROSE);
+/** Scaffold names, kept for callers: there is no cyan or pink in this app. */
+export const BANDS_CYAN = BANDS_TEAL;
+export const BANDS_PINK = BANDS_ROSE;
 
 export function rampBands(a: ColorRamp): readonly string[] {
-  return [WHITE, a.hot, a.light, a.base];
+  return [a.hot, a.light, a.base, a.dark];
 }
 
 /** `str` scaled up with banded colors and a 1 px outline, cached. 1 px larger than the text all round. */
@@ -186,7 +182,7 @@ export function bigTextCanvas(
   str: string,
   scale: number,
   bands: readonly string[],
-  outline: string = VOID.void,
+  outline: string = UI.borderOuter,
 ): HTMLCanvasElement {
   const key = `${str}|${scale}|${outline}|${bands.join()}`;
   let c = bigCache.get(key);
@@ -237,7 +233,7 @@ export function drawBigText(
   y: number,
   scale: number,
   bands: readonly string[],
-  outline: string = VOID.void,
+  outline: string = UI.borderOuter,
 ): void {
   const c = bigTextCanvas(str, scale, bands, outline);
   r.ctx.drawImage(c, Math.round(cx - c.width / 2), Math.round(y + r.offsetY) - 1);
@@ -247,18 +243,7 @@ export function bigTextWidth(str: string, scale: number): number {
   return measure(str) * scale + 2;
 }
 
-// One clock-free star field shared by every full-screen menu.
-const BACKDROP_STARS: readonly (readonly [number, number, number])[] = Array.from(
-  { length: 48 },
-  (_, i) => [(i * 97) % 240, (i * 53) % 520, 6 + (i % 3) * 8] as const,
-);
-
-/** STUB (T10) menu backdrop, replaced by `drawNight` (src/ui/night.ts): drifting stars on the background color. `t` in seconds. */
+/** The backdrop of every full-screen menu: the night sky. `t` in seconds. */
 export function drawBackdrop(r: Renderer, t: number): void {
-  r.rect(0, 0, r.width, r.height, VOID.void);
-  for (let i = 0; i < BACKDROP_STARS.length; i++) {
-    const s = BACKDROP_STARS[i]!;
-    const y = (s[1] + t * s[2]) % r.height;
-    r.rect(s[0], y, 1, 1, s[2] > 16 ? WHITE : s[2] > 8 ? VOID.haze : VOID.grid);
-  }
+  drawNight(r, t);
 }

@@ -1,10 +1,9 @@
 import { flags, type DebugSceneId } from '../debug/flags';
 import type { Scene } from '../engine/scene';
-import { NIGHT } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
 import { loadSave, setDayOverride, useMemorySave } from '../meta';
 import { platform } from '../platform';
-import { debugSave, GAME_TITLE } from '../ui';
+import { debugSave, drawNight, GAME_TITLE, GOLD } from '../ui';
 import { flow } from './flow';
 
 /** `?scene=`: straight to a screen. Person screens open on the first person added (id 1). */
@@ -62,11 +61,11 @@ export class BootScene implements Scene {
   }
 
   render(r: Renderer): void {
-    r.ctx.fillStyle = NIGHT.outline;
-    r.ctx.fillRect(0, 0, r.width, r.height);
+    // The sky at a standstill, so the title's sky is already there when it takes over.
+    drawNight(r, 0);
     const oy = r.offsetY;
     r.offsetY = 0;
-    r.text(GAME_TITLE, r.width / 2, r.height / 2 - 4, { align: 'center' });
+    r.text(GAME_TITLE, r.width / 2, r.height / 2 - 4, { align: 'center', color: GOLD });
     r.offsetY = oy;
   }
 }

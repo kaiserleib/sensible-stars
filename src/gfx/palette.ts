@@ -153,26 +153,28 @@ export const HUES = ramp({
   white: '#ffffff',
 });
 
-/** Menu windows and HUD. */
+/** Menu windows and HUD: roles pointed at the ramps above (docs/art-direction.md → UI). */
 export const UI = ramp({
-  windowTop: '#541388',
-  windowBottom: '#0d0221',
-  border: '#f0f4ff',
-  borderOuter: '#9d4dff',
-  borderShade: '#261447',
-  text: '#f8f8f8',
-  textDim: '#9aa6c8',
-  textGold: '#f9c80e',
-  textDebug: '#3dffb0',
-  textPink: '#ff2a9d',
-  textCyan: '#2de2e6',
-  cursor: '#f8f8f8',
-  select: '#ff2a9d',
-  barBack: '#180830',
-  barFill: '#2de2e6',
-  barHigh: '#b0f8f8',
-  barWarn: '#ff2a9d',
-  shadow: '#000000',
+  // Windows are flat: both ends of the old gradient are the same color.
+  windowTop: NIGHT.dark,
+  windowBottom: NIGHT.dark,
+  border: PLUM.light,
+  borderOuter: NIGHT.outline,
+  borderShade: PLUM.dark,
+  text: PAPER.light,
+  textDim: DUSK.light,
+  textGold: GOLD.light,
+  textDebug: MOTH.light,
+  textPink: ROSE.light,
+  textCyan: TEAL.light,
+  cursor: PAPER.light,
+  select: PLUM.base,
+  barBack: NIGHT.dark,
+  barFill: TEAL.base,
+  barHigh: TEAL.light,
+  // Nothing in this app is an alarm: a bar that runs low turns gold, not red.
+  barWarn: GOLD.base,
+  shadow: NIGHT.outline,
 });
 
 /** Every named ramp, for the gallery and the quantization test. Append new ramps here. */
