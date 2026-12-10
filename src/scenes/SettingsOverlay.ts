@@ -1,6 +1,8 @@
 import type { Renderer } from '../gfx/renderer';
-import { getSettings, resetProgress, updateSettings } from '../meta';
-import { openExternal, platform } from '../platform';
+import { wrapText } from '../gfx/wrap';
+import { getSettings, resetProgress, resetSave, updateSettings } from '../meta';
+import { clearJournal } from '../meta/journalStore';
+import { platform } from '../platform';
 import {
   BANDS_GOLD,
   dim,
@@ -13,49 +15,79 @@ import {
   pipCount,
   pipRect,
   pipTotal,
-  PRIVACY_URL,
+  RESET_DONE,
+  RESET_STEPS,
   sfx,
   sliderDef,
   SLIDERS,
   snapSetting,
   stepSetting,
+  TEXT,
+  type ConfirmStep,
   type MenuItem,
+  type ResetKind,
   type SliderDef,
 } from '../ui';
 import { flow } from './flow';
+import { GameScene } from './GameScene';
 
-const ROW = 26;
+/** Rows are a full tap target apart (44 CSS px on a 360 px wide phone is 33 here). */
+const ROW = 34;
+const BTN_H = 28;
+const HEAD = 34;
+const ASK_X = 16;
+const NOTE_TIME = 4;
 
-/** Every change is written immediately (`updateSettings`); main.ts applies them on save change. */
+/**
+ * Every change is written immediately (`updateSettings`); main.ts applies them on save
+ * change. The two resets each ask twice, in plain words, and say what is kept.
+ */
 export class SettingsOverlay extends MenuScene {
   private boxY = 0;
   private boxH = 0;
   private closing = false;
-  private confirming = false;
-  /** Shown in place of the title for a moment after a reset. */
+  /** The reset being asked about, and which of its two questions is up. */
+  private asking: { kind: ResetKind; step: 0 | 1 } | null = null;
+  private askRows: string[] = [];
+  /** Shown under the title for a moment after RESET PROGRESS. */
   private noteT = 0;
+  private noteRows: string[] = [];
+  /**
+   * In a reading the resets are left out: the reading would write its memory back over
+   * a reset, and deleting the player mid-question helps nobody.
+   */
+  private readonly resets = GameScene.current === null;
 
   constructor() {
     super();
     this.backdrop = false;
   }
 
+  private step(): ConfirmStep | null {
+    const a = this.asking;
+    return a ? RESET_STEPS[a.kind][a.step] : null;
+  }
+
   protected layout(w: number, h: number): void {
     const items: MenuItem[] = [];
-    if (this.confirming) {
-      this.boxH = 124;
+    const ask = this.step();
+    if (ask) {
+      this.askRows = wrapText(ask.body, w - ASK_X * 2 - 20);
+      const top = 32 + this.askRows.length * 11 + 8;
+      this.boxH = top + 2 * ROW + 6;
       this.boxY = Math.floor((h - this.boxH) / 2);
-      items.push(this.button('cancel', 40, this.boxY + 62, w - 80, 22));
-      items.push(this.button('wipe', 40, this.boxY + 90, w - 80, 22));
-      this.menu.setItems(items, 'cancel');
+      items.push(this.button('keep', ASK_X + 14, this.boxY + top, w - ASK_X * 2 - 28, BTN_H));
+      items.push(this.button('go', ASK_X + 14, this.boxY + top + ROW, w - ASK_X * 2 - 28, BTN_H));
+      this.menu.setItems(items, 'keep');
       return;
     }
-    const rows = SLIDERS.length + 4;
-    this.boxH = 34 + rows * ROW + 36;
+    this.noteRows = wrapText(RESET_DONE, w - 48);
+    const rows = SLIDERS.length + 2 + (this.resets ? 2 : 0);
+    this.boxH = HEAD + rows * ROW + ROW + 8;
     this.boxY = Math.max(2, Math.floor((h - this.boxH) / 2));
-    let y = this.boxY + 34;
+    let y = this.boxY + HEAD;
     const add = (id: string, kind: 'slider' | 'adjustable' | 'button'): void => {
-      const it = this.button(id, 16, y, w - 32, 22);
+      const it = this.button(id, 16, y, w - 32, BTN_H);
       if (kind === 'slider') it.slider = true;
       else if (kind === 'adjustable') it.adjustable = true;
       items.push(it);
@@ -65,9 +97,11 @@ export class SettingsOverlay extends MenuScene {
     add('sfx', 'slider');
     add('haptics', 'adjustable');
     add('clock24', 'adjustable');
-    add('privacy', 'button');
-    add('reset', 'button');
-    items.push(this.button('done', 62, y + 6, w - 124, 22));
+    if (this.resets) {
+      add('reset', 'button');
+      add('delete', 'button');
+    }
+    items.push(this.button('done', 62, y + 2, w - 124, BTN_H));
     this.menu.setItems(items);
   }
 
@@ -113,31 +147,50 @@ export class SettingsOverlay extends MenuScene {
     sfx('ui_confirm');
   }
 
+  private ask(kind: ResetKind, step: 0 | 1): void {
+    this.asking = { kind, step };
+    this.relayout();
+  }
+
+  /** The second yes. */
+  private wipe(kind: ResetKind): void {
+    this.asking = null;
+    if (kind === 'progress') {
+      // What was learned and earned goes; the people, the journal and the settings stay.
+      void resetProgress();
+      this.noteT = NOTE_TIME;
+      this.relayout();
+      return;
+    }
+    // Everything: the save, and the journal, which is stored apart from it.
+    void resetSave();
+    void clearJournal();
+    this.closing = true;
+    // There is no player any more: back to the beginning.
+    this.later(() => flow.onboarding());
+  }
+
   protected activate(it: MenuItem): void {
     if (this.closing) return;
     switch (it.id) {
       case 'done':
+      case 'keep':
         this.back();
         break;
       case 'reset':
         sfx('ui_confirm');
-        this.confirming = true;
-        this.relayout();
+        this.ask('progress', 0);
         break;
-      case 'cancel':
-        this.back();
-        break;
-      case 'privacy':
+      case 'delete':
         sfx('ui_confirm');
-        openExternal(PRIVACY_URL);
+        this.ask('everything', 0);
         break;
-      case 'wipe': {
+      case 'go': {
+        const a = this.asking;
+        if (!a) break;
         sfx('ui_confirm');
-        // What was learned and earned goes; the people and the settings stay.
-        void resetProgress();
-        this.confirming = false;
-        this.noteT = 2.5;
-        this.relayout();
+        if (a.step === 0) this.ask(a.kind, 1);
+        else this.wipe(a.kind);
         break;
       }
       default:
@@ -148,8 +201,9 @@ export class SettingsOverlay extends MenuScene {
   protected override back(): void {
     if (this.closing) return;
     sfx('ui_back');
-    if (this.confirming) {
-      this.confirming = false;
+    if (this.asking) {
+      // Either question, answered no, goes all the way back.
+      this.asking = null;
       this.relayout();
       return;
     }
@@ -161,15 +215,20 @@ export class SettingsOverlay extends MenuScene {
     dim(r, 0.6);
     const s = getSettings();
     const w = r.width;
-    if (this.confirming) {
-      drawPanel(r, 24, this.boxY, w - 48, this.boxH);
-      drawBigText(r, 'RESET?', w / 2, this.boxY + 11, 2, BANDS_GOLD);
-      r.text('All scores and', w / 2, this.boxY + 32, { align: 'center', color: DIM });
-      r.text('progress will be erased.', w / 2, this.boxY + 43, { align: 'center', color: DIM });
+    const ask = this.step();
+    if (ask) {
+      drawPanel(r, ASK_X, this.boxY, w - ASK_X * 2, this.boxH);
+      drawBigText(r, ask.title, w / 2, this.boxY + 12, 1, BANDS_GOLD);
+      this.askRows.forEach((row, i) => {
+        r.text(row, w / 2, this.boxY + 30 + i * 11, { align: 'center', color: TEXT });
+      });
     } else {
       drawPanel(r, 8, this.boxY, w - 16, this.boxH);
-      if (this.noteT > 0) drawBigText(r, 'PROGRESS RESET', w / 2, this.boxY + 11, 1, BANDS_GOLD);
-      else drawBigText(r, 'SETTINGS', w / 2, this.boxY + 9, 2, BANDS_GOLD);
+      if (this.noteT > 0) {
+        this.noteRows.forEach((row, i) => {
+          r.text(row, w / 2, this.boxY + 8 + i * 11, { align: 'center', color: DIM });
+        });
+      } else drawBigText(r, 'SETTINGS', w / 2, this.boxY + 9, 2, BANDS_GOLD);
     }
     for (const it of this.menu.items) {
       const o = { focused: this.focused(it.id), pressed: this.pressed(it.id), t: this.t };
@@ -180,14 +239,14 @@ export class SettingsOverlay extends MenuScene {
         drawButton(r, it, 'HAPTICS', { ...o, value: s.haptics ? 'ON' : 'OFF' });
       } else if (it.id === 'clock24') {
         drawButton(r, it, 'CLOCK', { ...o, value: s.clock24 ? '24 H' : '12 H' });
-      } else if (it.id === 'privacy') {
-        drawButton(r, it, 'PRIVACY POLICY', o);
       } else if (it.id === 'reset') {
         drawButton(r, it, 'RESET PROGRESS', o);
-      } else if (it.id === 'wipe') {
-        drawButton(r, it, 'YES, RESET', o);
-      } else if (it.id === 'cancel') {
-        drawButton(r, it, 'KEEP MY PROGRESS', o);
+      } else if (it.id === 'delete') {
+        drawButton(r, it, 'DELETE EVERYTHING', o);
+      } else if (it.id === 'keep') {
+        drawButton(r, it, ask?.keep ?? '', o);
+      } else if (it.id === 'go') {
+        drawButton(r, it, ask?.go ?? '', o);
       } else {
         drawButton(r, it, 'DONE', o);
       }

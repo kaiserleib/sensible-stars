@@ -1,5 +1,5 @@
 # T30 — Menus and flow: title, course, results, pause, settings, about, stats
-Status: todo
+Status: done
 Wave: 3 · Depends on: T05, T10, T18 · Blocks: T34
 
 ## Goal
@@ -33,11 +33,11 @@ Everything else is read-only.
 Port the sibling's model tests: `courseModel` for a fresh save, mid-course, everything passed, a player with no birth time (unit 5 has two lessons), with zero, one and five people; `nextUp`; `titleModel` (which Vesper set by days away; the unread dot). Results: the lines shown for a lesson, a passed Checkpoint (first time and repeat), a closed one, Stargazing. GameScene through the e2e smoke test.
 
 ## Acceptance criteria
-- [ ] You walked title → course → a lesson → results → course in a browser, by touch (rule 12), and a Checkpoint to a constellation
-- [ ] Every menu reachable from the title opens and returns
-- [ ] About contains the three honesty statements and the 988 line
-- [ ] `E2E_PORT=5180 npm run e2e -- --trace off` passes
-- [ ] build, test, lint pass; committed
+- [x] You walked title → course → a lesson → results → course in a browser, by touch (rule 12), and a Checkpoint to a constellation (a Playwright script with touch taps on an iPhone 13 profile, screenshots read; against the wave-0 stub director, so no teach cards and no Vesper lines inside the reading)
+- [x] Every menu reachable from the title opens and returns (the five screens other tickets own are still their stubs here)
+- [x] About contains the three honesty statements and the 988 line (`src/scenes/menuText.test.ts`)
+- [x] `E2E_PORT=5180 npm run e2e -- --trace off` passes (10 of 10, after the spec changes listed below)
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 Onboarding (T32), My Chart and pairs (T31), People and the form (T29), Tonight's Sky (T33): their routes exist in `flow.ts`, their scenes are theirs.
@@ -46,7 +46,42 @@ Onboarding (T32), My Chart and pairs (T31), People and the form (T29), Tonight's
 May add `itemLabel` to `game/quiz` (additive).
 
 ## Contract changes
-*(Filled in by the implementer.)*
+All additive unless it says otherwise.
+- **`src/game/quiz`: `itemLabel(item, people)`** (new file `label.ts`, exported from the index, with `label.test.ts`): "Leo: ruler", "Your Moon: sign", "Sol's Venus: meaning", "Mars and Sol's Moon: in practice". An id it cannot name comes back unchanged. At most 34 characters for the fixtures; with a twelve-letter name a synastry label is longer, and the results screen drops to the small font when a label does not fit.
+- **`GameSceneData.onDone?: () => void`**: where CONTINUE on the results goes. Default: the course, or the title after `tonight`. T33 can pass `onDone: () => flow.tonight()` when it starts the review. `flow.launch({ lessonId: 'tonight' })` and `'stargazing'` now work (they use `tonightSpec` / `stargazingSpec`); with nothing due, `tonight` goes straight to `onDone`.
+- **`ResultsData` changed shape** (it was the scaffold's `{ launch, result: RunResult }`): now `{ launch, summary, result: LessonResult, people, onDone? }`. Only `GameScene` builds one.
+- **`GameScene.leave()`** (new), called by the pause menu's LEAVE.
+- **Results menu ids changed:** `retry` / `menu` became `again` / `continue`. Pause: `restart` and `quit` are gone; `leave`, then `stay` / `go`. Settings: `privacy` moved to About; `reset` and `delete`, then `keep` / `go`. The title's ids are unchanged. `docs/tech-stack.md` → "Dev hooks" lists them.
+- **`SLIDERS` label** `SFX` → `SOUND` (the key is still `sfx`). `src/ui/settings.ts` also gained `RESET_STEPS`, `RESET_DONE`, `LEAVE_CONFIRM`; `src/ui/results.ts` gained the results model (`resultsModel`, `movedUp`, `closingSet`, `constellationReveal`).
+- **Outside my Owns paths, each the smallest change that would do:**
+  - `e2e/smoke.spec.ts`: `save=fresh` → `save=all` (a fresh save now goes to onboarding, as the ticket requires); the course needs two taps (the lesson, then `start`); `retry` → `continue` and on to the course; a first launch is expected at `OnboardingScene`, with a second test for the title; a `reachQuestion` helper reads past teach cards so the spec also passes with the real director.
+  - `tools/sections/menus.ts`: its "Screens" block is removed (it entered `ResultsOverlay` with the scaffold's data and a `TitleScene` with no player). The screens are in the new `tools/sections/screens.ts`.
+  - `docs/tech-stack.md`: `itemLabel` in the feature table and the menu ids under "Dev hooks".
+- **New files in `src/scenes` beyond the Owns list:** `aboutModel.ts`, `statsModel.ts`, `vesperLine.ts`, `menuText.test.ts`. `vesperLine(set)` picks one of Vesper's lines for a screen outside a reading and remembers the last per set; T31 to T33 are welcome to use it.
+- `RunResult` and `recordRun` in `src/meta/index.ts` are no longer used by anything. They are T05's file, so they are still there: delete them at integration.
 
 ## Notes
-*(Filled in by the implementer.)*
+**Calls made with nobody to ask**
+- **The title's menu is two columns of four.** Eight rows at a 34 px pitch (the 44 CSS px target on a 360 px phone) need 272 px, which does not fit under the logo, the status line and Vesper at 400. The design's order reads across, then down. Checked at 400 and 520: the last row ends at 368, the sill starts at 376.
+- **No player.** Boot goes to onboarding unless `isOnboarded()`; the title, the course and a reading go to onboarding when `player()` is null. So `?save=fresh` lands on onboarding, and `?save=fresh&scene=…` still opens the screen asked for.
+- **`?save=all` has people now, from `BootScene`** (`devSave`, marked `STUB (T34)`): Juniper, Sol and Wren (no birth time), `onboarded` set, no progress. `debugSave('all')` is T34's and had nobody in it, and without a player `?lesson=`, the e2e, the store screenshots and ad capture would all land on onboarding. T34: move this into `debugSaves.ts` and delete `devSave`.
+- **The course.** Tapping a reading selects it; the footer shows the unit, "Lesson 2" or "Checkpoint", where it stands or what opens it, and START (READ AGAIN for one already done: finished lessons and passed Checkpoints can be read again). A person's row holds both their units, three cells each. Stargazing's row appears only once it is open. Arrows walk the readings, Enter starts the selected one, Esc is BACK. `menuItems()` reports the lessons on screen as items, so `__scene.items()` and the e2e can tap them.
+- **Results.** Titles: LESSON DONE, PASSED, BOOK CLOSED, REVIEW DONE, STARGAZING, KEPT SO FAR. AGAIN is offered after a closed Checkpoint and after Stargazing (which always ends on its third miss). Vesper's set: `closeBook` for a closed Checkpoint and for Stargazing; `flawless` for a Checkpoint with no misses; `checkpointPass` only on a first pass that is not the last unit of its path (unit 8, or a person's second unit); otherwise `lessonEnd`. A reading left early gets no line: none of the four sets fits it. Items that moved up are listed strongest first, net of the whole reading (an item that dropped and climbed back to where it began is not listed).
+- **LEAVE** records the reading with `completed: false` and shows the results, as the ticket says; with nothing answered yet it goes straight back to the course, because "0 of 0" says nothing.
+- **Settings in a reading leaves out the two resets.** The reading would write its memory back over a reset, and deleting the player mid-question has nowhere good to go. DELETE EVERYTHING ends at onboarding. PRIVACY POLICY moved from Settings to About, where the ticket puts it.
+- **About's text** is in `src/scenes/aboutModel.ts` rather than `src/content` (not mine to add to), and a test holds every string on these screens to Vesper's rules.
+- `GameScene` calls `playSong('reading')` itself; the director may also request it, which is harmless.
+
+**Not verified**
+- **Sound.** Everything was run with `?mute`: `shimmer` on a constellation, `nightcap` on the results and `theme` on the menus are called, and nobody has heard them.
+- **The real director (T27).** This worktree has the stub: Vesper's lines in a reading, teach cards, `checkpointStart` and the real `summarize` were not seen with these screens. The results read only `LessonSummary` fields the contract names.
+- **A real phone.** Touch was Playwright's emulation on iPhone 13 and Pixel 7 profiles.
+- **The gold sweep** on a new MASTERED row was seen finished (the row gold), not mid-sweep.
+- **The other tickets' screens** (Tonight, Journal, Chart, Onboarding) were opened and left as their wave-0 stubs.
+- **PRIVACY POLICY** was not tapped (it opens a new tab).
+
+**Follow-ups**
+- T33: pass `onDone` when starting tonight's review, or CONTINUE goes to the title.
+- T32: after BEGIN, `flow.course()` opens on `u1.1` selected.
+- T34: `devSave` in `BootScene`; `RunResult` / `recordRun`; the stub `stubScene.ts` once the last stub is gone; `con_empty` is close to invisible on a window (`DUSK.dark` on `NIGHT.dark`), so an unearned constellation reads as a blank slot on the course and on Stats.
+- T36: the smoke spec's middle still wants rewriting for the finished app.

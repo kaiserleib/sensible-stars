@@ -1,7 +1,8 @@
 // Scene routing. Scenes call these instead of importing each other, and main.ts hands
 // over the SceneManager once at boot.
 import type { Scene, SceneManager } from '../engine/scene';
-import type { RunResult } from '../meta';
+import type { LessonResult } from '../meta';
+import type { LessonSummary, PersonChart } from '../sim/types';
 import { AboutScene } from './AboutScene';
 import { BirthFormScene } from './BirthFormScene';
 import { BootScene } from './BootScene';
@@ -21,9 +22,15 @@ import { TitleScene } from './TitleScene';
 import { TonightScene } from './TonightScene';
 
 export interface ResultsData {
-  /** What RETRY relaunches. */
+  /** What AGAIN relaunches. */
   launch: GameSceneData;
-  result: RunResult;
+  /** The reading as it ended (`summarize`), and what the save made of it (`recordLesson`). */
+  summary: LessonSummary;
+  result: LessonResult;
+  /** Everyone in the reading, for the items' names. */
+  people: readonly PersonChart[];
+  /** Where CONTINUE goes. Default: the course, or the title after tonight's review. */
+  onDone?: () => void;
 }
 
 /** What the birth form is for. */

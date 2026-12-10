@@ -1,60 +1,111 @@
 import { playSong } from '../audio';
-import { DUSK } from '../gfx/palette';
+import { GOLD as GOLD_RAMP } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { drawButton, drawLogo, drawSill, GAME_VERSION, MenuScene, sfx, type MenuItem } from '../ui';
+import { daysAway, onSaveChange, player, rank, streak, today, tonightRead } from '../meta';
+import { DIM, drawButton, drawLogo, drawSill, MenuScene, sfx, SILL_H, type MenuItem } from '../ui';
+import { drawBubble, layoutBubble, typedChars, type BubbleLayout } from '../ui/bubble';
 import { flow } from './flow';
+import {
+  statusLine,
+  streakLine,
+  TITLE_ITEMS,
+  TITLE_LABELS,
+  titleSet,
+  tonightUnread,
+  type TitleItem,
+} from './titleModel';
+import { vesperLine } from './vesperLine';
 
-// STUB (T30): the scaffold's title with this app's menu. The menus ticket adds Vesper,
-// the streak and rank, and the unread dot on TONIGHT'S SKY.
-const LABELS: Readonly<Record<string, string>> = {
-  tonight: "TONIGHT'S SKY",
-  course: 'THE COURSE',
-  journal: 'JOURNAL',
-  chart: 'MY CHART',
-  people: 'PEOPLE',
-  stats: 'STATS',
-  settings: 'SETTINGS',
-  about: 'ABOUT',
-};
-
-const ROUTES: Readonly<Record<string, () => void>> = {
+const ROUTES: Readonly<Record<TitleItem, () => void>> = {
   tonight: () => flow.tonight(),
   course: () => flow.course(),
   journal: () => flow.journal(),
   chart: () => flow.chart(),
   people: () => flow.people(),
   stats: () => flow.stats(),
+  settings: () => flow.settings(),
   about: () => flow.about(),
 };
 
+const LOGO_Y = 6;
+const STATUS_Y = 64;
+/**
+ * Two columns of four: eight rows a full tap target apart (34 px) do not fit under the
+ * logo and Vesper at 400 px tall. The design's order reads across, then down.
+ */
+const COLS = 2;
+const BTN_W = 108;
+const BTN_H = 30;
+const COL_GAP = 8;
+const ROW = 34;
+/** Vesper's bubble starts typing once the screen has settled. */
+const SPEAK_AT = 0.4;
+const VESPER_X = 36;
+const BUBBLE_X = 68;
+
+/** The way in: the logo, Vesper with a word, the streak and rank, and the menu. */
 export class TitleScene extends MenuScene {
-  private logoY = 0;
   private leaving = false;
+  private status = '';
+  private lit = false;
+  private unread = false;
+  private bubble: BubbleLayout | null = null;
+  private menuTop = 0;
+  private offSave: (() => void) | null = null;
 
   override enter(): void {
     // Before the first gesture this is remembered and starts on unlock.
     playSong('theme');
+    if (player() === null) {
+      // Nobody to greet yet: the first launch belongs to onboarding.
+      this.leaving = true;
+      this.later(() => flow.onboarding());
+      return;
+    }
+    const day = today();
+    this.bubble = layoutBubble(vesperLine(titleSet(daysAway(day))));
+    this.refresh();
+    // A reset in Settings, over this screen, changes the line under the logo.
+    this.offSave = onSaveChange(() => this.refresh());
+  }
+
+  override exit(): void {
+    this.offSave?.();
+    this.offSave = null;
+  }
+
+  private refresh(): void {
+    const day = today();
+    const nights = streak(day);
+    this.status = statusLine(rank(), nights);
+    this.lit = streakLine(nights) !== '';
+    this.unread = tonightUnread(tonightRead(day));
   }
 
   protected layout(w: number, h: number): void {
-    this.logoY = Math.round(h * 0.1);
-    const y0 = Math.round(h * 0.36);
-    const bw = 148;
+    const rows = Math.ceil(TITLE_ITEMS.length / COLS);
+    this.menuTop = h - SILL_H - 8 - ((rows - 1) * ROW + BTN_H);
+    const x0 = (w - (COLS * BTN_W + (COLS - 1) * COL_GAP)) / 2;
     this.menu.setItems(
-      Object.keys(LABELS).map((id, i) => this.button(id, (w - bw) / 2, y0 + i * 29, bw, 24)),
+      TITLE_ITEMS.map((id, i) =>
+        this.button(
+          id,
+          x0 + (i % COLS) * (BTN_W + COL_GAP),
+          this.menuTop + Math.floor(i / COLS) * ROW,
+          BTN_W,
+          BTN_H,
+        ),
+      ),
     );
   }
 
   protected activate(it: MenuItem): void {
     if (this.leaving) return;
     sfx('ui_confirm');
-    if (it.id === 'settings') {
-      this.later(() => flow.settings());
-      return;
-    }
-    const go = ROUTES[it.id];
+    const go = ROUTES[it.id as TitleItem];
     if (!go) return;
-    this.leaving = true;
+    // Settings opens over the title; everything else replaces it.
+    if (it.id !== 'settings') this.leaving = true;
     this.later(go);
   }
 
@@ -62,14 +113,38 @@ export class TitleScene extends MenuScene {
     drawSill(r, this.t);
     // The logo settles into place over the first half second.
     const drop = Math.max(0, 1 - this.t / 0.5);
-    drawLogo(r, r.width / 2, this.logoY - Math.round(drop * drop * 6));
+    drawLogo(r, r.width / 2, LOGO_Y - Math.round(drop * drop * 6));
+    // Gold is for what has been earned: a streak is, a bare rank is not yet.
+    r.text(this.status, r.width / 2, STATUS_Y, {
+      align: 'center',
+      color: this.lit ? GOLD_RAMP.light : DIM,
+    });
+
+    // Vesper stands between the logo and the menu, her words beside her.
+    const top = STATUS_Y + 12;
+    const mid = Math.round((top + this.menuTop) / 2);
+    r.sprite('vesper_full', VESPER_X, mid, { frame: Math.floor(this.t / 1.2) % 2 });
+    const b = this.bubble;
+    if (b) {
+      const chars = typedChars(b.chars, this.t - SPEAK_AT);
+      if (chars > 0) {
+        drawBubble(r, BUBBLE_X, mid - Math.round(b.h / 2) - 6, b, {
+          chars,
+          tail: 'left',
+          tailAt: Math.round(b.h / 2),
+        });
+      }
+    }
+
     for (const it of this.menu.items) {
-      drawButton(r, it, LABELS[it.id] ?? it.id, {
+      drawButton(r, it, TITLE_LABELS[it.id as TitleItem] ?? it.id, {
         focused: this.focused(it.id),
         pressed: this.pressed(it.id),
         t: this.t,
       });
+      if (it.id === 'tonight' && this.unread) {
+        r.sprite('icon_new', it.x + it.w - 7, it.y + 6 + (this.pressed(it.id) ? 1 : 0));
+      }
     }
-    r.text(`v${GAME_VERSION}`, 4, r.height - 9, { font: 'small', color: DUSK.light });
   }
 }
