@@ -7,6 +7,33 @@ import type { World } from '../sim/world';
 export const SLOW_FRAME_MS = 50;
 const WINDOW_MS = 1000;
 const COLOR = '#78f878';
+/** Ticks, renders and frames kept for the percentiles: a ring, so recording allocates nothing. */
+const SAMPLES = 4096;
+
+class Ring {
+  private readonly buf = new Float32Array(SAMPLES);
+  private n = 0;
+
+  push(v: number): void {
+    this.buf[this.n % SAMPLES] = v;
+    this.n++;
+  }
+
+  clear(): void {
+    this.n = 0;
+  }
+
+  /** Allocates (a sorted copy): for `stats()` only. */
+  percentiles(): [p50: number, p95: number] {
+    const len = Math.min(this.n, SAMPLES);
+    if (len === 0) return [0, 0];
+    const sorted = this.buf.slice(0, len).sort();
+    return [
+      sorted[Math.floor(len / 2)] as number,
+      sorted[Math.min(len - 1, Math.floor(len * 0.95))] as number,
+    ];
+  }
+}
 
 /** One window's numbers, all ms except the rates. */
 export interface PerfWindow {
@@ -37,6 +64,17 @@ export interface PerfStats extends PerfWindow {
     slowFrames: number;
     /** Largest gap between two frames (the display's side of the story). */
     intervalMax: number;
+    /**
+     * Median and 95th percentile of one tick, one render pass and one frame's JavaScript,
+     * over the last `SAMPLES` of each. A 60 Hz frame is one tick and one render, however
+     * the host paced the frames that were measured.
+     */
+    simP50: number;
+    simP95: number;
+    renderP50: number;
+    renderP95: number;
+    frameP50: number;
+    frameP95: number;
   };
   /** Live entities across the world's pools (this app has none), and fx particles. */
   entities: number;
@@ -78,8 +116,12 @@ export class DebugOverlay {
   private runFrameMax = 0;
   private runSlow = 0;
   private runIntervalMax = 0;
+  private readonly simRing = new Ring();
+  private readonly renderRing = new Ring();
+  private readonly frameRing = new Ring();
 
   recordTick(ms: number): void {
+    this.simRing.push(ms);
     this.ticks++;
     this.simMs += ms;
     this.pendingSim += ms;
@@ -93,6 +135,8 @@ export class DebugOverlay {
     const frame = this.pendingSim + renderMs;
     this.pendingSim = 0;
     this.frames++;
+    this.renderRing.push(renderMs);
+    this.frameRing.push(frame);
     this.renderMs += renderMs;
     if (renderMs > this.renderMax) this.renderMax = renderMs;
     if (frame > this.frameMax) this.frameMax = frame;
@@ -132,11 +176,17 @@ export class DebugOverlay {
     this.pendingSim = 0;
     this.runFrames = this.runTicks = this.runSlow = 0;
     this.runSimMs = this.runRenderMs = this.runFrameMax = this.runIntervalMax = 0;
+    this.simRing.clear();
+    this.renderRing.clear();
+    this.frameRing.clear();
   }
 
   /** Allocates; for the dev hook, not for the frame loop. */
   stats(world: World | null = null): PerfStats {
     const f = this.runFrames;
+    const [simP50, simP95] = this.simRing.percentiles();
+    const [renderP50, renderP95] = this.renderRing.percentiles();
+    const [frameP50, frameP95] = this.frameRing.percentiles();
     return {
       ...this.last,
       run: {
@@ -148,6 +198,12 @@ export class DebugOverlay {
         frameMax: this.runFrameMax,
         slowFrames: this.runSlow,
         intervalMax: this.runIntervalMax,
+        simP50,
+        simP95,
+        renderP50,
+        renderP95,
+        frameP50,
+        frameP95,
       },
       entities: 0,
       particles: world ? (fxFor(world)?.particles.count ?? 0) : 0,

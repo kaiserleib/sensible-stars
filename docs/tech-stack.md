@@ -197,11 +197,14 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 | `__scene.name()` | Class name of the top scene: `BootScene`, `OnboardingScene`, `BirthFormScene`, `CastScene`, `TitleScene`, `CourseScene`, `GameScene`, `PauseOverlay`, `SettingsOverlay`, `ResultsOverlay`, `ChartScene`, `PeopleScene`, `PairScene`, `TonightScene`, `JournalScene`, `PageScene`, `StatsScene`, `AboutScene` |
 | `__scene.depth()` | Scenes on the stack |
 | `__scene.items()` | The top menu's items: `{ id, x, y, w, h, cssX, cssY }[]` (buffer px, plus the CSS-px centre to tap); `[]` outside menus. Only what is on screen: a scrolling screen lists the rows in view |
-| `__scene.flow` | The scene router (`flow.launch({ lessonId, seed, startT })`, `flow.title()`…) |
+| `__scene.point(x, y)` | Buffer px (what `items()` and a scene's own rects are in) → `{ cssX, cssY }` to tap: for things that are not menu items, like a glyph on a wheel |
+| `__scene.flow` | The scene router (`flow.launch({ lessonId, seed, startT })`, `flow.title()`…); `flow.top()` is the scene on top, for state no hook carries |
 | `__game.world` | The running `World`, also under a pause or results overlay; `null` outside a reading |
 | `__game.point(x, y)` | Playfield px → `{ cssX, cssY }` to tap (cards and options are laid out in playfield px) |
 | `__game.pause()` | `{ cssX, cssY }`: centre of the HUD pause button |
-| `__perf()` | With `?perf` or `?debug`: the last one-second window (`fps`, `tps`, `sim`, `render`, `frame` ms and maxima), `entities`, `particles`, and `run` (totals since `__perf.reset()`) |
+| `__game.card()` | The card on screen as the card view lays it out: `{ phase, card, options[], cont }`, each a `{ cssX, cssY }` to tap (`cont` is null on a question); `null` with no card up |
+| `__save()` | The save as it stands (read-only): XP, people, progress, settings |
+| `__perf()` | With `?perf` or `?debug`: the last one-second window (`fps`, `tps`, `sim`, `render`, `frame` ms and maxima), `entities`, `particles`, and `run` (totals since `__perf.reset()`, with the median and 95th percentile of a tick, a render pass and a frame: `simP50`, `simP95`, `renderP50`, `renderP95`, `frameP50`, `frameP95`) |
 
 **Menu item ids** (what `__scene.items()` lists, by screen):
 
@@ -232,7 +235,9 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 - `tests/sim/playthrough.test.ts`: three skills take the main path and a branch on both charts, with tonight's review every evening and Stargazing at the end; every lesson id is also played cold; the dev saves are played.
 - `tests/sim/balance.test.ts`: the table in `docs/design.md` → "Balance". The default suite runs 30 seeds (about 15 s) inside looser bands; `BALANCE_SEEDS=200 npx vitest run tests/sim/balance.test.ts` is the full run (about two minutes), and `BALANCE_TABLE=<file>` writes the table.
 - `tests/ids.test.ts` audits event, sfx, song and sprite ids across the source.
-- `e2e/smoke.spec.ts`: boots, reaches the title, starts a reading by touch, pauses and resumes, reaches results, with no console errors.
+- `e2e/`: Playwright, by touch at 390×844 (`E2E_PORT=5186 npm run e2e -- --trace off`, about a minute and a half). One spec a flow: `onboarding`, `lesson`, `checkpoint`, `chart`, `people`, `tonight`, `settings`, `keyboard` (a desktop viewport), `journal`, `pause`; `smoke` is the short way round and also runs at 412×915. Each asserts no console or page errors. `settings` and `journal` use the real store (the context's own `localStorage`) and reload; the rest play on `?save=`. `e2e/helpers.ts` has `tapItem(page, id, scene?)`, `answer`, `playReading`, `fillBirthForm`, `waitForScene`, `scene(page, expr)`, `save(page)`, `glyphPoint`.
+- `e2e/perf.spec.ts` (its own project, after the others): a reading, the large wheel, the bi-wheel and the course scrolling for five seconds each on a CPU throttled 4×, then the first city search and the boot. It prints `PERF <name> {...}`.
+- Vite refuses a second dev server for the same checkout: stop `npm run dev` before `npm run e2e`.
 
 ## Tools
 
