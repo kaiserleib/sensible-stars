@@ -236,7 +236,7 @@ describe('srs (STUB T04)', () => {
   });
 });
 
-describe('quiz (STUB T18)', () => {
+describe('quiz (T18)', () => {
   const people = fixturePeople();
 
   it('makes a spec for any well-formed lesson id', () => {
@@ -254,7 +254,7 @@ describe('quiz (STUB T18)', () => {
     const due = { 'z.element.leo': { s: 2, due: 20799, seen: 1, wrong: 0 } };
     expect(tonightSpec(people, due, 20800)).toMatchObject({ kind: 'tonight', questions: 1 });
     expect(stargazingSpec(people, due)).toMatchObject({ questions: 0, strikes: 3 });
-    expect(zodiacItems()).toHaveLength(12);
+    expect(zodiacItems()).toHaveLength(125);
     expect(unitLessons(people).slice(0, 3)).toEqual(['u1.1', 'u1.2', 'u1.cp']);
     expect(unitLessons(people, 1)[0]).toBe('p1.1.1');
   });
@@ -265,7 +265,7 @@ describe('quiz (STUB T18)', () => {
     expect([...card.options].sort()).toEqual(['Air', 'Earth', 'Fire', 'Water']);
     expect(card.options[card.correct]).toBe('Fire');
     expect(card.focus.sign).toBe('leo');
-    expect(makeAsk('c.0.sign.moon', people, createRng('q'))?.options).toHaveLength(2);
+    expect(makeAsk('c.0.sign.moon', people, createRng('q'))?.options).toHaveLength(4);
     expect(makeTeach('g.element.fire', people)?.covers).toEqual([
       'z.element.aries',
       'z.element.leo',
