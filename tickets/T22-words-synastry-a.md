@@ -1,5 +1,5 @@
 # T22 — Words: synastry, Sun and Moon pairs
-Status: todo
+Status: done
 Wave: 1 · Depends on: T00 · Blocks: T18
 
 ## Goal
@@ -28,11 +28,11 @@ Everything else is read-only.
 `npx vitest run tests/content-rules.test.ts` passes for your table with no `STUB` strings left in your file. Add the duplicate check your requirements ask for beside your file.
 
 ## Acceptance criteria
-- [ ] 30 complete entries (15 keys × 2 tones)
-- [ ] Every entry reads correctly with the bodies assigned either way round: you checked each
-- [ ] No string in your file starts with `STUB`
-- [ ] You re-read every entry against Vesper's rules after writing it, and list in Notes any you were unsure of
-- [ ] build, test, lint pass; committed
+- [x] 30 complete entries (15 keys × 2 tones)
+- [x] Every entry reads correctly with the bodies assigned either way round: you checked each
+- [x] No string in your file starts with `STUB`
+- [x] You re-read every entry against Vesper's rules after writing it, and list in Notes any you were unsure of
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 The other 21 pairs (T23). Composition (T03).
@@ -41,7 +41,26 @@ The other 21 pairs (T23). Composition (T03).
 Reads `src/content/types.ts`. No code contracts.
 
 ## Contract changes
-*(Filled in by the implementer.)*
+None. `SYNASTRY_A` keeps its name, type and keys. `synastryA.ts` no longer imports `synastryStub.ts` (T23 still does until it lands). Added `src/content/synastryA.test.ts`, beside the file as the Tests section asks.
 
 ## Notes
-*(Filled in by the implementer.)*
+Calls made with nobody to ask:
+
+- **`{name}` is used in every `smallThing`, in both `smallThingPartner`s and in 26 of the 30 `move`s.** The content test measures it as twelve `M`s, so everything fits with the longest name. Whoever shows these (T18 for the `move` option, T31 for the card) must `fill()` `{name}`. The four moves without it (`sun-moon.hard`, `sun-mercury.hard`, `moon-mercury.hard`, `moon-venus.hard`) are things the two do together, and read fine after "Your Mars squares {name}'s Moon. Vesper suggests...".
+- **Only "they/them" for `{name}`**, never he or she.
+- **Each tone is written for every aspect it covers.** `easy` is a trine, a sextile, and a conjunction unless Mars or Saturn is in it; so `sun-mars`, `sun-saturn`, `moon-mars` and `moon-saturn` `easy` are trine and sextile only, and their `hard` text also has to be true of a conjunction. Nothing mentions signs, elements or the aspect by name.
+- **`smallThingPartner` on two entries only** (`sun-venus.easy`, `moon-venus.easy`), the two where a partner version is plainly better. Everything else is written to suit a friend, parent, child or colleague.
+- **The skills in requirement 4 are spread out**, one per entry, so no two hard entries teach the same thing: pause word (`sun-mars`), the need not the complaint (`sun-moon`), help or company (`moon-moon`), two minutes each (`sun-mercury`), listening without fixing (`moon-mercury`, `moon-jupiter`). The weekly ten-minute check-in went to `moon-saturn.easy`, as the thing that keeps steadiness from being taken for granted, because `moon-saturn.hard` had to be about saying what is and is not okay.
+- **Requirement 6:** `sun-saturn.hard`, `moon-mars.hard` and `moon-saturn.hard` each have the player say plainly what is not okay and then ask for the other person's, so the text works whichever of the two holds Saturn or Mars.
+- **Spelling** follows the docs (practise, recognise, analysed).
+- The duplicate test also covers affirmations and traditions, checks that no string says "your Moon" or "{name}'s", and that every move and small thing opens with a capitalised word.
+
+Entries I was least sure of, for a reviewer:
+
+- `sun-moon.easy` tradition: "Tradition counts this among the gentlest links". It praises the aspect, not the pair's future, but it is the nearest thing here to a verdict.
+- `sun-asc.easy` tradition: "First impressions were kind" is past tense about the two of them, which is a small claim about what happened.
+- `moon-venus.easy` `smallThingPartner` suggests a hug. Fine for most couples; it assumes touch is welcome.
+- `moon-mars.easy` move says "name one worry" where the small thing says "one thing that has been on your mind": shortened to fit two lines.
+- `sun-mars.hard`: the pause word means "twenty minutes apart". That is the palette's announced break, not walking out, but the line does not say who comes back first.
+
+Not verified: nothing was looked at on a screen (words tickets don't run the dev server). Line fit is by the content test only, at the 12-`M` name.
