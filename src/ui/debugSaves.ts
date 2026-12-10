@@ -9,8 +9,8 @@ import { createDefaultSave, type SaveData } from '../meta';
 export function debugSave(id: DebugSaveId): SaveData {
   const s = createDefaultSave();
   if (id === 'all') {
-    s.progress.highScore = 9990;
-    s.stats.runs = 42;
+    s.xp = 9990;
+    s.stats.readings = 42;
   }
   return s;
 }
