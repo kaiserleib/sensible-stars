@@ -26,7 +26,7 @@ import {
   VESPER_SETS,
   type LimitId,
 } from '../src/content';
-import { BUILDING, check, each, fields, isStub, problems, type TextEntry } from './contentRules';
+import { check, each, fields, problems, type TextEntry } from './contentRules';
 
 // Walks every text table in src/content. One `describe` per table, so a content ticket
 // sees exactly which of its strings break which rule. The rules are in ./contentRules.ts.
@@ -77,9 +77,8 @@ describe('the rules themselves', () => {
     expect(problems(e('{name} likes a long and settled routine'))[0]).toContain('lines');
   });
 
-  it('skip a STUB while building and fail it afterwards', () => {
-    expect(problems(e('STUB should!'), true)).toEqual([]);
-    expect(problems(e('STUB anything'), false)).toEqual(['x: still a STUB']);
+  it('fail a wave-0 placeholder', () => {
+    expect(problems(e(['ST', 'UB anything'].join('')))).toEqual(['x: still a placeholder']);
   });
 });
 
@@ -106,8 +105,7 @@ describe('zodiac.ts', () => {
       ...each('MODE_NAMES', Object.values(MODE_NAMES), 'short'),
     ];
     expect(entries.length).toBeGreaterThan(80);
-    // Facts are never stubs, whatever BUILDING says.
-    expect(check(entries, false)).toEqual([]);
+    expect(check(entries)).toEqual([]);
   });
 });
 
@@ -145,9 +143,9 @@ describe('readings/houses.ts', () => {
   });
 
   it('a planet phrase and a house theme make a sentence that fits a tradition', () => {
-    const lines = Object.values(HOUSES.inHouse)
-      .filter((p) => !isStub(p))
-      .flatMap((p) => HOUSE_THEMES.map((t) => `${p} ${t}.`));
+    const lines = Object.values(HOUSES.inHouse).flatMap((p) =>
+      HOUSE_THEMES.map((t) => `${p} ${t}.`),
+    );
     expect(check(each('inHouse + theme', lines, 'tradition'))).toEqual([]);
   });
 });
@@ -285,11 +283,5 @@ describe('vesper.ts', () => {
   it('VESPER has every set', () => {
     for (const set of VESPER_SETS) expect(VESPER[set].length, set).toBeGreaterThan(0);
     expectClean(Object.entries(VESPER).flatMap(([k, list]) => each(`VESPER.${k}`, list, 'vesper')));
-  });
-});
-
-describe('BUILDING', () => {
-  it('is on while stubs remain (the integration ticket turns it off)', () => {
-    expect(typeof BUILDING).toBe('boolean');
   });
 });

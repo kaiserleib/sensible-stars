@@ -108,7 +108,7 @@ function cardProblems(card: Card): string[] {
       entries.push({ path: at('smallThing'), text: card.smallThing, limit: 'smallThing' });
     }
   }
-  const out = entries.flatMap((e) => problems(e, false));
+  const out = entries.flatMap((e) => problems(e));
   if (card.title !== card.title.toUpperCase()) out.push(`${at('title')}: not capitals`);
   if (card.title.length > 30) out.push(`${at('title')}: ${card.title.length} characters`);
   for (const e of entries) if (/\{\w+\}/.test(e.text)) out.push(`${e.path}: unfilled "${e.text}"`);

@@ -89,9 +89,9 @@ const planets = (d: { sprites: Sprite[] }): Sprite[] =>
   d.sprites.filter((s) => s.id.startsWith('gp_'));
 
 describe('wheelview', () => {
-  it('is a layer at z 20', () => {
+  it('is a layer at z 20, and one system for its sound', () => {
     expect(layer.z).toBe(20);
-    expect(wheelviewModule.systems).toBeUndefined();
+    expect(wheelviewModule.systems).toHaveLength(1);
   });
 
   it("survives a null card: the player's wheel, nothing picked out", () => {
@@ -264,5 +264,31 @@ describe('wheelview', () => {
     w.time = 6;
     expect(tint('gp_sun')).toBe(GOLD.light);
     expect(tint('gp_moon')).toBe(STRENGTH_TINTS[1]);
+  });
+
+  it('rings the small bell once as the glyph changes, and not for a glyph already gold', () => {
+    const w = setup({ 'c.0.sign.sun': { s: 2, due: 0, seen: 1, wrong: 0 } });
+    const heard: string[] = [];
+    w.events.on('sfx', (e) => heard.push(e.id));
+    const tick = (): void => wheelviewModule.systems![0]!.update(w, 1 / 60);
+    show(w, card({ bodies: ['sun'] }));
+    frame(w);
+    w.time = 10;
+    w.events.emit('cardGraded', { item: 'c.0.sign.sun', right: true, picked: 0, correct: 0 });
+    tick();
+    expect(heard).toEqual([]);
+    w.time = 10.25;
+    tick();
+    tick();
+    expect(heard).toEqual(['star']);
+
+    const gold = setup({ 'c.0.sign.sun': { s: 5, due: 0, seen: 1, wrong: 0 } });
+    gold.events.on('sfx', (e) => heard.push(e.id));
+    show(gold, card({ bodies: ['sun'] }));
+    frame(gold);
+    gold.events.emit('cardGraded', { item: 'c.0.sign.sun', right: true, picked: 0, correct: 0 });
+    gold.time = 1;
+    wheelviewModule.systems![0]!.update(gold, 1 / 60);
+    expect(heard).toEqual(['star']);
   });
 });

@@ -13,12 +13,6 @@ import { EVENT_TYPES } from './sim/harness';
 
 const SPRITE_PREFIXES = ['gl', 'gp', 'ga', 'vesper', 'con', 'icon', 'ui', 'sky', 'fx'];
 
-// While the app is being built in waves, events and sounds land before the code that
-// uses them. With this on, "nothing emits it yet" and "nothing plays it yet" pass, and a
-// sprite id may be named before it is drawn. The integration ticket turns it off and
-// fills in the exact lists below.
-const BUILDING = true;
-
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
@@ -44,12 +38,14 @@ describe('id audit', () => {
     expect(keys.length).toBeGreaterThan(5);
     const emitted = new Set(matches(/\bemit\(\s*'([a-zA-Z]+)'/g));
     const heard = new Set(matches(/\bon\(\s*'([a-zA-Z]+)'/g));
-    if (BUILDING) return;
-    // Emitted by nobody on purpose (docs/art-direction.md: no shake, no hitstop).
-    const unemitted = ['shake', 'hitstop'];
+    // Emitted by nobody on purpose. `shake` and `hitstop`: docs/art-direction.md allows
+    // neither, and the events stay only because contracts are never taken away. `toast`:
+    // the banner is drawn and the gallery fires it, but no screen of this app needs one yet.
+    const unemitted = ['shake', 'hitstop', 'toast'];
     expect(keys.filter((k) => !emitted.has(k)).sort()).toEqual(unemitted.sort());
-    // Heard by nobody on purpose: a marker for tools and tests.
-    const silent: string[] = [];
+    // Heard by nobody: those two for the same reason, and `itemGraded`, which is a marker
+    // for the sim harness and tools (the results screen reads `lesson.moved` instead).
+    const silent = ['shake', 'hitstop', 'itemGraded'];
     expect(keys.filter((k) => !heard.has(k)).sort()).toEqual(silent.sort());
   });
 
@@ -65,10 +61,13 @@ describe('id audit', () => {
       ...matches(/emit\(\s*'sfx',\s*\{\s*id:[^}]*?:\s*'([a-z_]+)'/g),
       ...matches(/\bsfx\('([a-z_]+)'\)/g),
       ...matches(/\bplaySfx\('([a-z_]+)'/g),
+      // Ids held in a typed constant or handed back by a helper, then played.
+      ...matches(/: SfxId = '([a-z_]+)'/g),
+      ...matches(/\? '(breath_[a-z]+)' : null/g),
     ]);
     const known = new Set<string>(SFX_IDS);
     expect([...used].filter((id) => !known.has(id))).toEqual([]);
-    if (!BUILDING) expect(SFX_IDS.filter((id) => !used.has(id))).toEqual([]);
+    expect(SFX_IDS.filter((id) => !used.has(id))).toEqual([]);
   });
 
   it('every song requested exists', () => {
@@ -85,8 +84,6 @@ describe('id audit', () => {
     const re = new RegExp(`'((?:${SPRITE_PREFIXES.join('|')})_[a-z0-9_]+)'`, 'g');
     const ids = new Set(matches(re));
     expect(ids.size).toBeGreaterThan(0);
-    // The zodiac tables name their glyphs before the art ticket draws them.
-    if (BUILDING) return;
     // Anything that looks like a sprite id is either a sprite or a sound.
     const sounds = new Set<string>(SFX_IDS);
     expect([...ids].filter((id) => !hasSprite(id) && !sounds.has(id))).toEqual([]);

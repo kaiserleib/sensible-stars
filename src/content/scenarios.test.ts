@@ -26,16 +26,10 @@ function duplicates(list: readonly string[]): string[] {
 }
 
 describe('SCENARIOS', () => {
-  it('has 96 scenarios and two pools of 30, none a stub', () => {
+  it('has 96 scenarios and two pools of 30', () => {
     expect(all()).toHaveLength(96);
     expect(SCENARIOS.unhelpfulSelf).toHaveLength(30);
     expect(SCENARIOS.unhelpfulOther).toHaveLength(30);
-    const strings = [
-      ...all().flatMap(({ s }) => [s.ask, s.right, s.why]),
-      ...SCENARIOS.unhelpfulSelf,
-      ...SCENARIOS.unhelpfulOther,
-    ];
-    expect(strings.filter((t) => t.startsWith('STUB'))).toEqual([]);
   });
 
   it('shares no right answer, ask or why between scenarios', () => {

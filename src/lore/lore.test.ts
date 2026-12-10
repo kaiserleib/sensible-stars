@@ -48,7 +48,7 @@ import {
 } from './index';
 
 // These assert which table rows a reading is made of and how it is put together, never
-// the wording, so they hold when the words tickets replace the STUB tables.
+// the wording, so they hold when the words are edited.
 
 const [you, sol] = fixturePeople() as [PersonChart, PersonChart];
 const DAY = 20800;

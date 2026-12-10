@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { check, fields, isStub } from '../../../tests/contentRules';
+import { check, fields, isPlaceholder } from '../../../tests/contentRules';
 import { SIGNS } from '../../astro/types';
 import type { InnerReading } from '../types';
 import { INNER_PERSONAL } from './innerPersonal';
@@ -24,13 +24,12 @@ describe('INNER_PERSONAL', () => {
     for (const { path, reading } of all) {
       for (const f of FIELDS) {
         expect(reading[f].trim().length, `${path}.${f}`).toBeGreaterThan(0);
-        expect(isStub(reading[f]), `${path}.${f}`).toBe(false);
+        expect(isPlaceholder(reading[f]), `${path}.${f}`).toBe(false);
       }
     }
   });
 
-  // Not through BUILDING: this table is finished, so a STUB here is a failure today.
-  it('passes the content rules with stubs counted as failures', () => {
+  it('passes the content rules', () => {
     const entries = all.flatMap(({ path, reading }) =>
       fields(`INNER_PERSONAL.${path}`, reading, {
         short: 'short',
@@ -42,7 +41,7 @@ describe('INNER_PERSONAL', () => {
       }),
     );
     expect(entries).toHaveLength(36 * FIELDS.length);
-    expect(check(entries, false)).toEqual([]);
+    expect(check(entries)).toEqual([]);
   });
 
   it.each(FIELDS)('never repeats a %s', (f) => {

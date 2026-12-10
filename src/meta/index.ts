@@ -37,24 +37,10 @@ import {
 
 export * from './schema';
 export * from './progress';
+export { castPeople } from './charts';
 export { dayNumber, noonMs, setDayOverride, today } from './day';
 export { CORRUPT_BACKUP_KEY, SAVE_DEBOUNCE_MS, SAVE_KEY, SaveStore } from './save';
 export type { SaveStoreOptions } from './save';
-
-/**
- * STUB (T30): the scaffold's result shape, which the results overlay still draws. `best`
- * lasts for the session only; the real results screen reads a `LessonResult`.
- */
-export interface RunResult {
-  score: number;
-  /** Best score after this run. */
-  best: number;
-  /** Best score before it. */
-  prevBest: number;
-  newBest: boolean;
-}
-
-let sessionBest = 0;
 
 const listeners = new Set<(save: SaveData) => void>();
 let store = attach(new SaveStore(new MemoryStorage()));
@@ -116,14 +102,6 @@ export function updateSettings(patch: Partial<Settings>): Readonly<Settings> {
   const s = store.data;
   store.set({ ...s, settings: normalizeSettings({ ...s.settings, ...patch }) });
   return store.data.settings;
-}
-
-/** STUB (T30): see `RunResult`. Saves nothing; `recordLesson` is the real one. */
-export function recordRun(score: number): RunResult {
-  const n = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;
-  const prevBest = sessionBest;
-  sessionBest = Math.max(prevBest, n);
-  return { score: n, best: sessionBest, prevBest, newBest: n > prevBest };
 }
 
 // --- People ---
@@ -317,7 +295,6 @@ export function flushSave(): Promise<void> {
 export function resetSaveForTests(): void {
   listeners.clear();
   memoryMode = false;
-  sessionBest = 0;
   clearChartCache();
   swap(new SaveStore(new MemoryStorage()));
 }

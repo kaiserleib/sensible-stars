@@ -4,7 +4,6 @@ import { JOURNAL_TEXT } from '../content/journal';
 import { JOURNAL } from '../content/timing';
 import { noonMs } from '../meta/day';
 import { firstLine, type JournalPage, type Weather } from '../meta/journal';
-import { flushJournal, loadJournal } from '../meta/journalStore';
 
 /** A night's Moon phase, 0..7 (new to waning crescent). */
 export type PhaseOf = (day: number) => number;
@@ -149,23 +148,4 @@ export function journalView(
     strip: strip(today, pages, phase),
     rows: listRows(pages, today, phase),
   };
-}
-
-let loading: Promise<void> | null = null;
-
-/**
- * The journal read from the device, once per session however many screens ask. (The store's
- * own `loadJournal` starts over each time it is called, dropping whatever was not written.)
- */
-export function ensureJournal(): Promise<void> {
-  loading ??= flushJournal()
-    .catch(() => undefined)
-    .then(() => loadJournal());
-  return loading;
-}
-
-/** Test helper: the next `ensureJournal` reads again. */
-export function resetEnsureForTests(): void {
-  loading = null;
-  phases.clear();
 }

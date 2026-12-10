@@ -7,8 +7,7 @@ import { platform, setPlatform, type HapticKind } from '../../platform';
 import { WORLD_H } from '../../sim/types';
 import { createWorld, type World } from '../../sim/world';
 import type { Renderer } from '../renderer';
-import { Fx, fxFor, fxModule, hapticsAreEnabled, setHapticsEnabled, setHitstopSink } from './index';
-import { HITSTOP_MAX, HitstopGate, requestHitstop } from './hitstop';
+import { Fx, fxFor, fxModule, hapticsAreEnabled, setHapticsEnabled } from './index';
 import { PARTICLE_CAPACITY, PK, ParticlePool, RAMP, SPARK_SOFT_CAP } from './particles';
 import { fxLayers } from './fxSystem';
 import { TOAST_QUEUE_MAX, TOAST_TIME, TOAST_Y, Toasts } from './toasts';
@@ -84,29 +83,6 @@ describe('ParticlePool', () => {
   });
 });
 
-describe('HitstopGate', () => {
-  it('caps a request and ignores requests while one is running', () => {
-    let now = 0;
-    const g = new HitstopGate(() => now);
-    expect(g.request(1)).toBe(HITSTOP_MAX);
-    now = 50;
-    expect(g.request(0.05)).toBe(0);
-    now = 121;
-    expect(g.request(0.05)).toBe(0.05);
-    expect(g.request(0)).toBe(0);
-  });
-
-  it('forwards to the sink, and is a no-op without one', () => {
-    setHitstopSink(null);
-    expect(requestHitstop(0.05)).toBe(false);
-    const got: number[] = [];
-    setHitstopSink((s) => got.push(s));
-    expect(requestHitstop(0.05)).toBe(true);
-    expect(got).toEqual([0.05]);
-    setHitstopSink(null);
-  });
-});
-
 describe('Toasts', () => {
   it('shows one line at a time for 1.2 s, in the top third', () => {
     const t = new Toasts();
@@ -159,14 +135,10 @@ describe('Fx reactions', () => {
   it('does nothing for shake, hitstop or scoreChanged', () => {
     const log: string[] = [];
     const { w, fx } = setup(log);
-    let stops = 0;
-    setHitstopSink(() => stops++);
     w.events.emit('shake', { mag: 3, dur: 0.5 });
     w.events.emit('hitstop', { dur: 0.1 });
     w.events.emit('scoreChanged', { score: 10, delta: 10, x: 50, y: 60 });
     for (let i = 0; i < 10; i++) fx.update(DT);
-    setHitstopSink(null);
-    expect(stops).toBe(0);
     expect(log).toEqual([]);
     expect(fx.particles.count).toBe(0);
     expect(fxLayers.map((l) => l.name)).toEqual(['fx', 'fxOverlay']);

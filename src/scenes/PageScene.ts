@@ -13,6 +13,7 @@ import {
   deletePage,
   flushJournal,
   lastJournalError,
+  loadJournal,
   loadPage,
   savePage,
 } from '../meta/journalStore';
@@ -36,7 +37,7 @@ import { BREATH_TOTAL, breathTurn, drawBreath } from '../ui/breath';
 import { drawBubble, layoutBubble, typedChars, type BubbleLayout } from '../ui/bubble';
 import { TextField } from '../ui/textField';
 import { flow, type PageData } from './flow';
-import { ensureJournal, phaseOf, shortDate } from './journalModel';
+import { phaseOf, shortDate } from './journalModel';
 import {
   afterBreathLine,
   chooseWeather,
@@ -149,7 +150,7 @@ export class PageScene extends MenuScene {
   }
 
   private async load(now: number): Promise<void> {
-    await ensureJournal();
+    await loadJournal();
     const page = await loadPage(this.day);
     if (!this.alive) return;
     const you = peopleCharts().find((p) => p.id === 0) ?? null;

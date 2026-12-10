@@ -23,7 +23,6 @@ describe('the big three readings', () => {
       expect(texts).toHaveLength(36);
       for (const text of texts) {
         expect(text.length).toBeGreaterThan(0);
-        expect(text.startsWith('STUB')).toBe(false);
       }
     }
   });

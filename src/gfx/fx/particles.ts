@@ -25,8 +25,6 @@ export const PK = {
   spark: 1,
   /** Expanding outline circle. */
   ring: 2,
-  /** Vertical line `size` px long. */
-  streak: 3,
 } as const;
 export type ParticleKind = (typeof PK)[keyof typeof PK];
 
@@ -229,12 +227,6 @@ export class ParticlePool {
           const ci = Math.min(STEPS - 1, (t * STEPS) | 0);
           const rad = s + (this.grow[i] as number) * (this.life[i] as number);
           r.circle(x, y, rad, colors[ci] as string, false);
-          break;
-        }
-        case PK.streak: {
-          const ci = Math.min(STEPS - 1, (t * STEPS) | 0);
-          r.rect(x, y - s, 1, s, colors[Math.min(STEPS - 1, ci + 1)] as string);
-          r.rect(x, y - (s >> 1), 1, s >> 1, colors[ci] as string);
           break;
         }
       }

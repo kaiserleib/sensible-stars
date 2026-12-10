@@ -12,11 +12,15 @@ import {
 } from './helpers';
 
 // Title → THE COURSE → a reading → an answer → pause and resume → the reading ends →
-// results, all by touch. `?mute` keeps it silent, `?save=all` plays on a crafted save
-// with a player in it (and keeps off the stored one), `?seed=` makes every run ask the
-// same questions.
+// results, all by touch. `?mute` keeps it silent, `?save=` plays on a crafted save with a
+// player in it (and keeps off the stored one), `?seed=` makes every run ask the same
+// questions. `mid` is a player in unit 3, whose next lesson the course opens on; `all`
+// has passed everything, and its course opens at the far end, on Stargazing.
 // The e2e ticket rewrites the middle for the finished app.
 const URL = '/?mute&save=all&seed=e2e';
+const MID_URL = '/?mute&save=mid&seed=e2e';
+/** The lesson `mid` is up to. */
+const NEXT = 'u3.2';
 
 /** Reads on through any teach cards until a question is up. */
 async function reachQuestion(page: Page): Promise<void> {
@@ -47,17 +51,17 @@ test('with a player, boots to the title', async ({ page }) => {
 
 test('title to the course to a reading: answer, pause and resume', async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto(URL);
+  await page.goto(MID_URL);
   await tapItem(page, 'TitleScene', 'course');
   // Tapping a lesson selects it; START in the footer begins it.
-  await tapItem(page, 'CourseScene', 'u1.1');
+  await tapItem(page, 'CourseScene', NEXT);
   await tapItem(page, 'CourseScene', 'start');
   await waitForScene(page, 'GameScene');
 
   await reachQuestion(page);
   const start = (await probe(page)) as WorldProbe;
   expect(start.phase).toBe('play');
-  expect(start.lesson).toBe('u1.1');
+  expect(start.lesson).toBe(NEXT);
   expect(start.asked).toBe(0);
 
   // The right option, by touch: feedback, XP, one question answered.

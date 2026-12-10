@@ -142,7 +142,7 @@ describe('the words the screen adds', () => {
       retroHeading('mercury'),
     ];
     const all = [...Object.values(TONIGHT_TEXT), ...made];
-    const bad = all.flatMap((text) => problems({ path: text, text, limit: 'daily' }, false));
+    const bad = all.flatMap((text) => problems({ path: text, text, limit: 'daily' }));
     expect(bad).toEqual([]);
   });
 

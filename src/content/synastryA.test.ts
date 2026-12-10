@@ -39,7 +39,6 @@ describe('SYNASTRY_A', () => {
       for (const text of [r.tradition, r.affirmation, r.smallThing, r.move, r.smallThingPartner]) {
         if (text === undefined) continue;
         expect(text.trim().length, r.path).toBeGreaterThan(0);
-        expect(text.startsWith('STUB'), r.path).toBe(false);
       }
     }
   });

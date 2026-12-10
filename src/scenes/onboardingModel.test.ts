@@ -92,7 +92,7 @@ describe("Vesper's pages", () => {
       text,
       limit: 'vesper' as const,
     }));
-    expect(entries.flatMap((e) => problems(e, false))).toEqual([]);
+    expect(entries.flatMap((e) => problems(e))).toEqual([]);
   });
 
   it('promise nothing and raise no voice', () => {

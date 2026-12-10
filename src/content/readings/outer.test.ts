@@ -22,7 +22,6 @@ describe('OUTER', () => {
     for (const r of all) {
       for (const text of [r.short, r.tradition, r.affirmation, r.smallThing]) {
         expect(text.length).toBeGreaterThan(0);
-        expect(text.startsWith('STUB')).toBe(false);
       }
     }
   });
