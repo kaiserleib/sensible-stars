@@ -319,7 +319,9 @@ describe('card and cardview (STUB T19, T21)', () => {
     showCard(w, ask);
     expect(choiceAt(w, 120, optionY(0) + 1)).toBe('opt0');
     expect(choiceAt(w, 120, optionY(3) + 29)).toBe('opt3');
-    expect(choiceAt(w, 120, optionY(1) - 2)).toBeNull();
+    // T21: a gap between two rows belongs to the nearest one.
+    expect(choiceAt(w, 120, optionY(1) - 2)).toBe('opt0');
+    expect(choiceAt(w, 120, optionY(0) - 2)).toBeNull();
     expect(choiceAt(w, 4, optionY(1) + 5)).toBeNull();
     expect(choiceAt(w, 120, 150)).toBeNull();
     expect(choiceForKey(w, 'Digit2')).toBe('opt1');

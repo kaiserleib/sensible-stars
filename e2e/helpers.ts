@@ -182,7 +182,16 @@ export async function answer(page: Page, right: boolean): Promise<void> {
 export async function tapNext(page: Page): Promise<void> {
   // Feedback ignores taps for its first half second.
   await page.waitForTimeout(600);
-  const p = await optionPoint(page, 0);
+  // Inside the card whether it is a question (y 116 to 260) or a teach card: in feedback
+  // the option rows do nothing.
+  const p = await page.evaluate(() => {
+    const c = (
+      window as unknown as {
+        __game: { point(x: number, y: number): { cssX: number; cssY: number } };
+      }
+    ).__game.point(120, 180);
+    return { x: c.cssX, y: c.cssY };
+  });
   await page.touchscreen.tap(p.x, p.y);
 }
 
