@@ -10,7 +10,7 @@ A mobile-first astrology lesson app (a real birth-chart calculator, with a space
 
 Code marked `STUB` is a wave-0 stand-in: it names the ticket that fills it. Don't build on a stub's behavior; build on the contracts.
 
-This machine has no Node on the default PATH. Prefix commands with `export PATH=/Users/kaiser/actions-runner/externals/node24/bin:$PATH` if `node` is not found.
+This machine has no Node on the default PATH. Prefix commands with `export PATH=$HOME/actions-runner/externals/node24/bin:$PATH` if `node` is not found.
 
 ## Conventions
 - TypeScript strict. Vite. Vitest. No game framework. Canvas 2D at 240×400 logical px.

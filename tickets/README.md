@@ -66,7 +66,7 @@ Wave 5  T35 pwa, icon, readme, privacy, deploy check   ∥   T36 e2e + perf
 | T32 | Onboarding and the cast | T20, T26, T29 | done |
 | T33 | Tonight's Sky | T03, T05, T11, T37, T38 | done |
 | T34 | Integration, bots, balance, dev saves | all before | done |
-| T35 | PWA, icon, README, privacy page, deploy check | T34 | todo |
+| T35 | PWA, icon, README, privacy page, deploy check | T34 | done |
 | T36 | End-to-end tests and performance | T34 | done |
 | T37 | The journal store | T00 | done |
 | T38 | Words: the journal prompts | T00 | done |
@@ -84,7 +84,7 @@ Wave 5  T35 pwa, icon, readme, privacy, deploy check   ∥   T36 e2e + perf
 8. Done means: `npm run build`, `npm run test` and `npm run lint` all pass; the acceptance boxes are ticked (and an unticked box says honestly what was not verified); the ticket's `Status:` says `done`; your work is **committed** on your branch (one or a few commits, message starting with the ticket id); and your final message lists what you built, any contract changes, and follow-ups for later tickets.
 9. Run `npm run format` before committing: lint checks formatting.
 10. Don't push, don't touch other branches, don't install new dependencies.
-11. If `node` or `npm` is not found, run `export PATH=/Users/kaiser/actions-runner/externals/node24/bin:$PATH` first.
+11. If `node` or `npm` is not found, run `export PATH=$HOME/actions-runner/externals/node24/bin:$PATH` first.
 12. **Looking at your work.** Start `npm run dev -- --port <your port>` and open `http://localhost:<port>/tools/gallery.html?mute` (or `/?mute&…` for the app). If you have no browser tool, write a short Playwright script (Playwright is in `node_modules`; `chromium.launch()` needs no options), screenshot the page at `deviceScaleFactor: 1`, and read the PNG. Use your own port, and stop the server when you are done. Anything visual must be looked at before its box is ticked; if you could not, say so in Notes.
 13. No screen shake, no red, no flashing, no exclamation marks (`docs/art-direction.md` → Rules).
 
