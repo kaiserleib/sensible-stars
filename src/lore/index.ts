@@ -476,7 +476,9 @@ export function aspectLine(a: Aspect, names?: readonly [string, string]): string
   const bn = BODY_FACTS[a.b].name;
   const orb = `(${a.orb.toFixed(1)})`;
   if (!names) return `${an} ${kindName(a.kind)} ${bn} ${orb}`;
-  return `${names[0]} ${an} ${ASPECT_TEXT.verb[a.kind]} ${names[1]} ${bn} ${orb}`;
+  // After "Your" or a name the rising sign is mid-sentence: no capital.
+  const mid = (name: string): string => (name === BODY_FACTS.asc.name ? name.toLowerCase() : name);
+  return `${names[0]} ${mid(an)} ${ASPECT_TEXT.verb[a.kind]} ${names[1]} ${mid(bn)} ${orb}`;
 }
 
 /**

@@ -604,6 +604,11 @@ describe('lines', () => {
     expect(aspectLine(aspect('mars', 'moon', 'square', 'hard'), ['Your', "Sol's"])).toBe(
       "Your Mars squares Sol's Moon (2.1)",
     );
+    // Mid-sentence the rising sign loses its capital; at the head of a row it keeps it.
+    expect(aspectLine(aspect('asc', 'moon', 'conjunction', 'easy'), ['Your', "Sol's"])).toBe(
+      "Your rising sign is conjunct Sol's Moon (2.1)",
+    );
+    expect(aspectLine(aspect('asc', 'moon', 'trine', 'easy'))).toBe('Rising sign trine Moon (2.1)');
   });
 });
 

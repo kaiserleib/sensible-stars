@@ -119,7 +119,7 @@ Limits are checked with `{name}` replaced by twelve `M`s. Text for someone else'
 | Outer readings | `content/readings/outer.ts` | Jupiter, Saturn, Uranus, Neptune, Pluto × 12 = 60 | `short`, `tradition`, `affirmation`, `smallThing` |
 | Houses | `content/readings/houses.ts` | 12 houses; 10 planet phrases | house: `affirmation`, `smallThing`; planet: `inHouse` ("Your drive goes into"), so planet + house theme composes one sentence |
 | Natal aspects | `content/readings/aspects.ts` | 12 body nouns, 5 kinds × 2 sentence patterns, 5 kinds × 4 affirmations, 12 bodies × 2 tones small things | composed: "Your {a noun} and your {b noun} {kind phrase}." |
-| Scenarios | `content/scenarios.ts` | Moon, Mercury, Venus, Mars × 12 signs × 2 (`self`, `care`) = 96 | `ask`, `right`, `why`; plus the unhelpful pools: 30 moves for oneself, 30 toward someone else |
+| Scenarios | `content/scenarios.ts` | Moon, Mercury, Venus, Mars × 12 signs × 2 (`self`, `care`) = 96 | `ask`, `right`, `why`; plus the unhelpful pools, the wrong options: 30 moves for oneself, 30 toward someone else, and 30 toward `{name}` for the synastry questions. Each pool quotes speech, names the person and runs about as long as the right answers it sits beside, so an option's shape gives nothing away (tests count) |
 | Synastry | `content/synastry.ts` | 36 unordered pairs of the 8 synastry bodies × 2 tones = 72 | `tradition`, `affirmation`, `smallThing`, `move` (the small thing as an option), optional `smallThingPartner` |
 | The daily sky | `content/daily.ts` | 12 Moon signs, 8 phases, 6 transit planets × 2 tones, 6 quiet-sky lines, 3 retrograde notes | Moon: `mood`; phase: `name`, `note`; transit: `tradition` with `{natal}` (the natal body's noun) |
 | Affirmations | `content/affirmations.ts` | 4 elements × 24 = 96 | text |
@@ -161,7 +161,7 @@ An item is one fact the player can be asked. Its id is a string.
 | `c.<P>.do.<body>` | Moon, Mercury, Venus, Mars | the scenario's `ask` (`self` for person 0, `care` for anyone else) | its `right` + 3 from the matching unhelpful pool |
 | `c.<P>.house.<planet>` | the ten planets, person 0 only, time known | "Which house holds your Mars?" | the house ("6th: work, health, daily routine") + 3 others |
 | `c.<P>.aspect.<a>-<b>` | the 4 tightest natal aspects among the ten planets, person 0 only | "Your Sun and Saturn make a…" | the kind + 3 other kinds |
-| `c.<P>.element` | everyone | "Your strongest element is…" | the dominant element; the other 3 |
+| `c.<P>.element` | everyone | "Your strongest element is…" | the dominant element; the other 3 ("Water", not "Water signs") |
 | `c.<P>.ruler` | time known, person 0 only | "Your chart ruler is…" | the planet + 3 others |
 
 Person 0 with a known time: 11 + 11 + 4 + 10 + 4 + 1 + 1 = 42. Another person gets `sign` and `means` for Sun, Moon, `asc`, Mercury, Venus and Mars, `do` for the four, and `element`: up to 17.
@@ -171,11 +171,11 @@ Person 0 with a known time: 11 + 11 + 4 + 10 + 4 + 1 + 1 = 42. Another person ge
 | Id | Question | Right answer / options |
 |---|---|---|
 | `s.<P>.is.<a>-<b>` | "Your Mars and {name}'s Moon make a…" | the kind + 3 other kinds |
-| `s.<P>.do.<a>-<b>` | "Your Mars squares {name}'s Moon. Vesper suggests…" | the reading's `move` + 3 from the toward-others pool |
+| `s.<P>.do.<a>-<b>` | "Your Mars squares {name}'s Moon. Vesper suggests…" | the reading's `move` + 3 from the pair pool (`unhelpfulPair`, which names `{name}` as the moves do) |
 
 `<a>` is always the player's body and `<b>` the other person's. Up to 10 items a pair.
 
-**Teach groups.** A teach card introduces one or more items (its `covers`). A chart body's `sign`, `means` and `do` items share one teach card, which is that body's reading. `house` items are taught one composed card per occupied house; `aspect`, `element` and `ruler` items one composed card each. Zodiac teach cards come from `content/teach.ts`: one per sign (covers that sign's `glyph`, `season`, `ruler`, `opposite`), one per element (covers `element` for its three signs), one per mode (covers `mode` for its four signs), one per planet and one for the rising sign (covers `planet` and `pglyph`), four house cards (three houses each), one per aspect (covers `angle` and `feel`), one per sky fact. Group ids: `g.sign.<sign>`, `g.element.<el>`, `g.mode.<mode>`, `g.planet.<body>`, `g.houses.<1|4|7|10>`, `g.aspect.<kind>`, `g.sky.<n>`, `g.c.<P>.<body>`, `g.c.<P>.house.<n>`, `g.c.<P>.aspect.<a>-<b>`, `g.c.<P>.element`, `g.c.<P>.ruler`, `g.s.<P>.<a>-<b>`.
+**Teach groups.** A teach card introduces one or more items (its `covers`). A chart body's `sign`, `means` and `do` items share one teach card, which is that body's reading. A synastry aspect's card always carries the small thing every pair has, never a partner's variant, because the `do` question offers that small thing's `move`. `house` items are taught one composed card per occupied house; `aspect`, `element` and `ruler` items one composed card each. Zodiac teach cards come from `content/teach.ts`: one per sign (covers that sign's `glyph`, `season`, `ruler`, `opposite`), one per element (covers `element` for its three signs), one per mode (covers `mode` for its four signs), one per planet and one for the rising sign (covers `planet` and `pglyph`), four house cards (three houses each), one per aspect (covers `angle` and `feel`), one per sky fact. Group ids: `g.sign.<sign>`, `g.element.<el>`, `g.mode.<mode>`, `g.planet.<body>`, `g.houses.<1|4|7|10>`, `g.aspect.<kind>`, `g.sky.<n>`, `g.c.<P>.<body>`, `g.c.<P>.house.<n>`, `g.c.<P>.aspect.<a>-<b>`, `g.c.<P>.element`, `g.c.<P>.ruler`, `g.s.<P>.<a>-<b>`.
 
 ## Spaced repetition (`src/content/srs.ts`, `src/game/srs`)
 
@@ -215,13 +215,13 @@ Only a Checkpoint and Stargazing can end early. Checkpoint, third miss: `bookClo
 
 ## The course
 
-`src/content/course.ts`. A unit has 2 or 3 lessons and a Checkpoint. Lesson ids: `u<unit>.<n>` and `u<unit>.cp`; a person's branch: `p<P>.<1|2>.<n>` and `p<P>.<1|2>.cp`; `tonight`; `stargazing`.
+`src/content/course.ts`. A unit has 2 to 4 lessons and a Checkpoint. Lesson ids: `u<unit>.<n>` and `u<unit>.cp`; a person's branch: `p<P>.<1|2>.<n>` and `p<P>.<1|2>.cp`; `tonight`; `stargazing`.
 
 | Unit | Title | Lessons | Teach groups, in order | Pool |
 |---|---|---|---|---|
 | 1 | Your big three | 2 | L1: the Sun's planet card, the player's Sun, the Moon's planet card, the player's Moon. L2: the rising planet card, the player's rising, the player's element | all of those items |
 | 2 | Fire, earth, air, water | 2 | L1: the four elements. L2: the three modes | `z.element.*`, `z.mode.*` |
-| 3 | Rulers and seasons | 3 | four sign cards each, in zodiac order | `z.glyph.*`, `z.season.*`, `z.ruler.*`, `z.opposite.*` |
+| 3 | Rulers and seasons | 4 | three sign cards each, in zodiac order (a season a lesson): a sign card teaches four facts, and four signs a lesson left 42% of the unit never asked before its Checkpoint | `z.glyph.*`, `z.season.*`, `z.ruler.*`, `z.opposite.*` |
 | 4 | How you talk, love and push | 2 | L1: Mercury and Venus (planet card, then the player's). L2: Mars (planet card, then the player's) | `z.planet.*`, `z.pglyph.*` for the three; `c.0.sign/means/do` for the three |
 | 5 | Your houses | 3 | L1: houses 1–3 and 4–6. L2: houses 7–9 and 10–12. L3: one card per house the player has planets in (at most 6, fullest first), and the chart ruler | `z.house.*`, `c.0.house.*`, `c.0.ruler` |
 | 6 | Your aspects | 2 | L1: conjunction, opposition, square. L2: trine, sextile, then the player's 4 tightest aspects | `z.angle.*`, `z.feel.*`, `c.0.aspect.*` |
@@ -247,7 +247,7 @@ A scene, not a reading, followed by an optional review reading. Rewards once per
 5. **The affirmation:** from the set for the Moon's element tonight, index `(day × 7 + sunSignIndex) mod 24`.
 6. **The small thing:** its kind from the transit planet (Sun `outside`, Mercury `say`, Venus `connect`, Mars `move`, Jupiter `notice`, Saturn `sleep` on even days and `tidy` on odd) or, on a quiet sky, from the Moon's element (fire `move`, earth `tidy`, air `connect`, water `rest`); index `(day × 4 + sunSignIndex) mod 15`. It becomes the open small thing.
 7. **The page:** "Tonight's page is ready when you are." WRITE opens the journal's page for tonight (see "The journal"); NOT TONIGHT moves on. Shown only if tonight has no page yet.
-8. **The review:** if anything is due, REVIEW (n) starts a Tonight's review reading; otherwise DONE. Either way the day counts for the streak and the +30 once step 6 is reached.
+8. **The review:** if anything is due, REVIEW (n) starts a Tonight's review reading; otherwise DONE. Either way the day counts for the streak and the +30 once step 6 is reached. CONTINUE on the review's results comes back to this last page (as WRITE does from the journal), not to the Moon again.
 
 **Streak:** days in a row on which Tonight's Sky was read, a journal page was saved or any reading was finished. Missing a day resets it. No freezes, no nagging.
 
@@ -336,11 +336,63 @@ Version 1. Everything is normalized on load.
 
 Music: three slow chiptune loops, quiet. `theme` (menus; 68 bpm, a music-box lead in a major key over a soft pulse pad), `reading` (during readings; 64 bpm, sparser, no drums), `nightcap` (results and Tonight's Sky; 60 bpm). No drums louder than a soft tick.
 
-Sound effects (ids are a contract): `ui_move`, `ui_confirm`, `ui_back` (the scaffold's, retuned softer), `page` (a card arrives), `chime` (right), `chime_hi` (right, 4th in a row and later), `hm` (wrong: a low soft wooden note), `candle` (a Checkpoint miss: a small puff), `close_book` (the 3rd miss), `shimmer` (a constellation), `star` (a glyph brightens), `cast` (the wheel spinning up), `drop` (a planet lands), `kept` (the check-in), `tick` (a stepper), `breath_in` and `breath_out` (the journal's breathing: two soft swells, 4 s and 6 s).
+Sound effects (ids are a contract): `ui_move`, `ui_confirm`, `ui_back` (the scaffold's, retuned softer), `page` (a card arrives), `chime` (right), `chime_hi` (right, 4th in a row and later), `hm` (wrong: a low soft wooden note), `candle` (a Checkpoint miss: a small puff), `close_book` (the 3rd miss), `shimmer` (a constellation), `star` (a glyph on the mini wheel steps up a tint, 0.2 s after a right answer about that body), `cast` (the wheel spinning up; a skip fades it out), `drop` (a planet lands), `kept` (the check-in), `tick` (a stepper), `breath_in` and `breath_out` (the journal's breathing: two soft swells, 4 s and 6 s).
 
 ## Dev moments
 
-`?lesson=<id>` boots into that reading with the `?save=all` save; `?t=N` skips N questions in (answered right). `?scene=chart|people|pair|tonight|course|stats|about|onboarding|form|journal|page` boots to that screen. `?day=N` overrides today's day number. `?save=fresh|all|mid` as in the scaffold, where `all` is a player with two people, everything passed and a mixed memory, and `mid` is a player in unit 3 with one person. The sample people in dev saves are fictional.
+`?lesson=<id>` boots into that reading with the `?save=all` save; `?t=N` skips N questions in (answered right). `?scene=chart|people|pair|tonight|course|stats|about|onboarding|form|journal|page|cast` boots to that screen. `?day=N` overrides today's day number. `?save=fresh|mid|all` (`src/ui/debugSaves.ts`): `fresh` has nobody in it; `mid` is a player in unit 3 with one person, a mixed memory, a streak of 4, yesterday's small thing still open and three journal pages; `all` is a player and two people, everything passed, memory mostly strong with about a tenth due today, and six journal pages. The sample people are fictional (Juniper, Sol, and Wren, whose birth time is not known), born in real cities from the table. A dev save and its journal live in memory and never touch what is stored.
+
+## Balance
+
+Measured by `tests/sim/balance.test.ts`: bots take the whole course (the main path, then one person's branch) three readings a day, on the fixture charts, with no nightly review, and a Checkpoint the book closed on is tried again the next day. A bot answers right with a chance of 0.6 (novice), 0.85 (typical) or 0.97 (expert) on an item at strength 0 or 1, plus 0.05 for each strength above that, capped at 0.99. Targets for a first try at a Checkpoint after doing its unit's lessons once: expert at least 95%, typical 60 to 90%, novice 10 to 40%.
+
+| Checkpoint (first try: passed, mean misses; 200 seeds) | novice | typical | expert |
+|---|---|---|---|
+| 1 | 16%, 2.8 | 91%, 1.0 | 100%, 0.1 |
+| 2 | 14%, 2.8 | 80%, 1.4 | 100%, 0.2 |
+| 3 | 13%, 2.8 | 85%, 1.4 | 100%, 0.1 |
+| 4 | 12%, 2.9 | 85%, 1.3 | 100%, 0.1 |
+| 5 | 13%, 2.8 | 85%, 1.3 | 100%, 0.2 |
+| 6 | 18%, 2.8 | 91%, 1.1 | 100%, 0.1 |
+| 7 | 16%, 2.8 | 78%, 1.5 | 100%, 0.2 |
+| 8 | 14%, 2.8 | 89%, 1.1 | 100%, 0.1 |
+| P.1 | 13%, 2.8 | 84%, 1.3 | 100%, 0.2 |
+| P.2 | 11%, 2.9 | 93%, 1.0 | 100%, 0.1 |
+| all | 14%, 2.8 | 86%, 1.2 | 100%, 0.2 |
+
+| Tries to pass a Checkpoint, mean (most) | novice | typical | expert |
+|---|---|---|---|
+| all | 6.91 (41) | 1.15 (3) | 1.00 (2) |
+
+| Lesson, first pass (typical): teach cards + questions, minutes | cards | minutes |
+|---|---|---|
+| u1.1 | 4.0 + 10 | 2.1 |
+| u1.2 | 3.0 + 10 | 1.9 |
+| u2.1 | 4.0 + 10 | 2.1 |
+| u2.2 | 3.0 + 10 | 1.9 |
+| u3.1 | 3.0 + 10 | 1.9 |
+| u3.2 | 3.0 + 10 | 1.9 |
+| u3.3 | 3.0 + 10 | 1.9 |
+| u3.4 | 3.0 + 10 | 1.9 |
+| u4.1 | 4.0 + 10 | 2.1 |
+| u4.2 | 2.0 + 10 | 1.7 |
+| u5.1 | 2.0 + 10 | 1.7 |
+| u5.2 | 2.0 + 10 | 1.7 |
+| u5.3 | 7.0 + 10 | 2.7 |
+| u6.1 | 3.0 + 10 | 1.9 |
+| u6.2 | 6.0 + 10 | 2.5 |
+| u7.1 | 4.0 + 10 | 2.1 |
+| u7.2 | 6.0 + 10 | 2.5 |
+| u8.1 | 5.0 + 10 | 2.3 |
+| u8.2 | 5.0 + 10 | 2.3 |
+| p1.1.1 | 2.0 + 10 | 1.7 |
+| p1.1.2 | 5.0 + 10 | 2.3 |
+| p1.2.1 | 3.0 + 10 | 1.9 |
+| p1.2.2 | 2.0 + 10 | 1.7 |
+
+**What the table says, and does not.** The targets are met overall, and unit by unit for experts and novices. A typical player comes out a few points over 90% in the units with small pools (1, 6, P.2), where ten questions a lesson get round every item more than once and the strength bonus adds up; nothing was tuned for that. `LESSON` and `SRS` are unchanged from the design's numbers.
+
+The bot's model has two blind spots, both worth a person's judgment. It treats a fact that was on a teach card and never asked the same as one asked once, so it cannot see the difference a fourth lesson makes to unit 3; that change was made on a count of never-asked facts (42% of the pool before, 23% after), not on a pass rate. And a novice bot never learns from a `why`: it passes a Checkpoint on about one try in seven and takes a week of evenings a unit, where a person who reads the feedback would not. If real players stall there, the lever is `LESSON.checkpointStrikes`.
 
 ## Out of scope for the first release
 
@@ -348,8 +400,8 @@ Other house systems; Chiron, Lilith, asteroids; composite charts, progressions, 
 
 ## Where this differs from the brief
 
-- A lesson is ten **questions**, plus a teach card for anything new, so a first pass is 12 to 16 cards and a repeat is 10.
-- A unit has two **or three** lessons.
+- A lesson is ten **questions**, plus a teach card for anything new, so a first pass is 12 to 17 cards and a repeat is 10.
+- A unit has two **to four** lessons (unit 3 has four).
 - 125 zodiac items, about 42 chart items for the player and 17 for each other person.
 - Synastry and transits use the classical seven bodies (Sun to Saturn) and the rising sign; the three outer planets appear in a person's own chart only.
 - Mindful journaling was added after the brief was written (see the brief's addendum and "The journal").

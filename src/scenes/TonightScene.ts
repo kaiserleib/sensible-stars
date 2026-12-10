@@ -267,10 +267,21 @@ export class TonightScene extends MenuScene {
         );
         return;
       }
-      case 'review':
+      case 'review': {
         sfx('ui_confirm');
-        this.leave(() => flow.launch({ lessonId: TONIGHT_ID, onDone: () => flow.tonight() }));
+        const day = this.day;
+        this.leave(() =>
+          flow.launch({
+            lessonId: TONIGHT_ID,
+            // Back to the last page, as from the journal: not to the Moon all over again.
+            onDone: () => {
+              resumeDay = day;
+              flow.tonight();
+            },
+          }),
+        );
         return;
+      }
       case 'done':
         sfx('ui_confirm');
         this.leave(() => flow.title());

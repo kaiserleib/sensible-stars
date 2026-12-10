@@ -65,7 +65,7 @@ Wave 5  T35 pwa, icon, readme, privacy, deploy check   ∥   T36 e2e + perf
 | T31 | My Chart and The Two of You | T03, T05, T11, T20 | done |
 | T32 | Onboarding and the cast | T20, T26, T29 | done |
 | T33 | Tonight's Sky | T03, T05, T11, T37, T38 | done |
-| T34 | Integration, bots, balance, dev saves | all before | todo |
+| T34 | Integration, bots, balance, dev saves | all before | done |
 | T35 | PWA, icon, README, privacy page, deploy check | T34 | todo |
 | T36 | End-to-end tests and performance | T34 | todo |
 | T37 | The journal store | T00 | done |
