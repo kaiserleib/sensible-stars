@@ -52,7 +52,7 @@ export const JOURNAL_TEXT: JournalText = {
       'If this week had one word to steer by, what word would you choose?',
       'What is one thing you would like to say yes to more often?',
       'Who would you like to see more of, and what is one easy way to make that happen?',
-      'What would a gentle start to tomorrow morning look like, in its first ten minutes?',
+      'What would a gentle start to your morning look like tomorrow, in its first ten minutes?',
       'What is something you used to enjoy that you might like to pick up again?',
       'Picture a month from now. What one small thing would you like to be able to say you tried?',
     ],
