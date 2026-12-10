@@ -28,4 +28,31 @@ describe('DebugOverlay', () => {
     o.reset();
     expect(o.stats().run.frames).toBe(0);
   });
+
+  it('keeps the median and the 95th percentile of ticks, renders and frames', () => {
+    const o = new DebugOverlay();
+    expect(o.stats().run.frameP95).toBe(0);
+    // 100 frames: ticks of 1 ms with ten of 9 ms, renders of 2 ms with two of 20 ms.
+    for (let i = 0; i < 100; i++) {
+      o.recordTick(i % 10 === 0 ? 9 : 1);
+      o.recordFrame(i === 40 || i === 41 ? 20 : 2, i * 16);
+    }
+    const run = o.stats().run;
+    expect(run.simP50).toBe(1);
+    expect(run.simP95).toBe(9);
+    expect(run.renderP50).toBe(2);
+    // Two slow renders in a hundred are past the 95th percentile.
+    expect(run.renderP95).toBe(2);
+    expect(run.frameP50).toBe(3);
+    expect(run.frameP95).toBe(11);
+    o.reset();
+    expect(o.stats().run.simP95).toBe(0);
+  });
+
+  it('keeps only the latest samples once the ring is full', () => {
+    const o = new DebugOverlay();
+    for (let i = 0; i < 5000; i++) o.recordTick(50);
+    for (let i = 0; i < 4096; i++) o.recordTick(1);
+    expect(o.stats().run.simP95).toBe(1);
+  });
 });

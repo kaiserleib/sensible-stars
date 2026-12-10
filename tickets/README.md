@@ -67,7 +67,7 @@ Wave 5  T35 pwa, icon, readme, privacy, deploy check   ∥   T36 e2e + perf
 | T33 | Tonight's Sky | T03, T05, T11, T37, T38 | done |
 | T34 | Integration, bots, balance, dev saves | all before | done |
 | T35 | PWA, icon, README, privacy page, deploy check | T34 | todo |
-| T36 | End-to-end tests and performance | T34 | todo |
+| T36 | End-to-end tests and performance | T34 | done |
 | T37 | The journal store | T00 | done |
 | T38 | Words: the journal prompts | T00 | done |
 | T39 | The journal: tonight's page and every page before it | T03, T05, T11, T12, T37, T38 | done |

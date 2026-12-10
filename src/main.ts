@@ -5,10 +5,11 @@ import { DebugOverlay } from './debug/overlay';
 import { Display } from './engine/display';
 import { Loop } from './engine/loop';
 import { SceneManager } from './engine/scene';
+import { viewLayout } from './game/cardview';
 import { hudLayout, setHudViewport } from './game/hud';
 import { CanvasRenderer } from './gfx/canvasRenderer';
 import { attachInput, input } from './input';
-import { getSettings, onSaveChange } from './meta';
+import { getSave, getSettings, onSaveChange } from './meta';
 import { platform, requestPersistentStorage } from './platform';
 import { registerServiceWorker, selectPlatform } from './platform/select';
 import { flow, initFlow } from './scenes/flow';
@@ -50,7 +51,7 @@ const currentWorld = () => GameScene.current?.world ?? null;
 // The dev hooks contract (docs/tech-stack.md → "Dev hooks"): e2e, store screenshots
 // and ad capture drive the game through these, so keep their names and shapes.
 if (import.meta.env.DEV) {
-  const hooks = window as unknown as { __scene: unknown; __game: unknown };
+  const hooks = window as unknown as { __scene: unknown; __game: unknown; __save: unknown };
   /** Logical buffer px → the CSS px to click. */
   const css = (v: number, dest: number): number => {
     const l = display.layout;
@@ -73,6 +74,11 @@ if (import.meta.env.DEV) {
         cssY: css(y + h / 2, l.destY),
       }));
     },
+    /** Buffer px (what `items()` and a scene's own rects are in) → the CSS px to tap. */
+    point: (x: number, y: number) => {
+      const l = display.layout;
+      return { cssX: css(x, l.destX), cssY: css(y, l.destY) };
+    },
     flow,
   };
   hooks.__game = {
@@ -91,7 +97,29 @@ if (import.meta.env.DEV) {
       const hit = hudLayout().pauseHit;
       return { cssX: css(hit.x + hit.w / 2, l.destX), cssY: css(hit.y + hit.h / 2, l.destY) };
     },
+    /**
+     * The card on screen as the card view lays it out: its phase and where to tap the
+     * card, each option and CONTINUE (CSS px). Null with no card up.
+     */
+    card: () => {
+      const w = currentWorld();
+      const v = w ? viewLayout(w) : null;
+      if (!v) return null;
+      const l = display.layout;
+      const at = (r: { x: number; y: number; w: number; h: number }) => ({
+        cssX: css(r.x + r.w / 2, l.destX),
+        cssY: css(r.y + r.h / 2, l.destY),
+      });
+      return {
+        phase: v.phase,
+        card: at(v.card),
+        options: v.options.map(at),
+        cont: v.cont ? at(v.cont) : null,
+      };
+    },
   };
+  /** The save as it stands (read-only), for tests that assert on XP, progress or settings. */
+  hooks.__save = () => getSave();
 }
 if (flags.perf) {
   (window as unknown as { __perf: unknown }).__perf = Object.assign(
