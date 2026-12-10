@@ -51,18 +51,53 @@ function blit(dst: PixelBuffer, src: PixelBuffer, ox: number, oy: number, k = 1)
   }
 }
 
-// STUB (T35) icon scene: stars and a gold ring. The deploy ticket composes the real icon
-// from the app's sprites (docs/art-direction.md → "App icon"); everything below
-// `renderScene` (scaling, maskable margin, native assets) stays.
+// The icon (docs/art-direction.md → "App icon"): the wheel's rim as a gold band with a
+// tick at each quarter, and Vesper from her own sprite looking out of the middle.
+const C = ART / 2;
+/** Radii in art pixels, from the centre: the window, the inner ring, the band, the rim. */
+const WINDOW_R = 23.5;
+const INNER_R = 25;
+const BAND_R = 29;
+const RIM_R = 31;
+/** Her sprite is drawn at two art pixels a pixel, placed so her glasses sit on the centre. */
+const VESPER_K = 2;
+const VESPER_AT = [5, 8] as const;
+
+// [x, y, color]: in the corners outside the rim, and in the window behind her.
 const STARS: readonly (readonly [number, number, string])[] = [
-  [6, 9, DUSK.light],
-  [51, 5, PAPER.hot],
-  [58, 27, NIGHT.hot],
-  [4, 38, NIGHT.hot],
-  [29, 14, DUSK.light],
-  [12, 56, PAPER.hot],
-  [55, 52, DUSK.light],
+  [3, 4, PAPER.hot],
+  [8, 1, DUSK.light],
+  [59, 3, DUSK.hot],
+  [62, 9, NIGHT.hot],
+  [2, 57, NIGHT.hot],
+  [6, 61, DUSK.hot],
+  [60, 59, PAPER.hot],
+  [56, 62, DUSK.light],
+  [31, 11, DUSK.light],
+  [46, 16, NIGHT.hot],
+  [15, 20, NIGHT.hot],
+  [50, 44, DUSK.light],
+  [13, 45, NIGHT.hot],
 ];
+// Stars in a maskable icon's margin, as fractions of the whole picture, clear of the corners.
+const MARGIN_STARS: readonly (readonly [number, number])[] = [
+  [0.3, 0.04],
+  [0.72, 0.06],
+  [0.04, 0.38],
+  [0.95, 0.6],
+  [0.2, 0.95],
+  [0.64, 0.96],
+];
+
+/** Scene pixels that are art, and one that is bare backdrop: what the tests sample. */
+export const ICON_ART_AT: readonly (readonly [number, number])[] = [
+  // The rim's top, a quarter tick, the inner ring, her face.
+  [32, 1],
+  [59, 32],
+  [32, 7],
+  [32, 32],
+];
+export const ICON_BACKDROP_AT = [0, 0] as const;
 
 /** The 64×64 scene (plus `margin` art pixels of backdrop on every side) at 1 px per art pixel. */
 export function renderScene(margin = 0): PixelBuffer {
@@ -70,31 +105,42 @@ export function renderScene(margin = 0): PixelBuffer {
   const img: PixelBuffer = { w: size, h: size, data: new Uint8ClampedArray(size * size * 4) };
   const bg = rgb(ICON_BG);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) put(img, x, y, bg);
-  // Stars spread into the margin too, so a maskable icon has no bare ring.
-  for (const [x, y, color] of STARS) {
-    put(img, margin + x, margin + y, rgb(color));
-    if (margin > 0) put(img, (x * 5) % size, (y * 7) % margin, rgb(NIGHT.hot));
+  if (margin > 0) {
+    for (const [fx, fy] of MARGIN_STARS)
+      put(img, Math.floor(fx * size), Math.floor(fy * size), rgb(NIGHT.hot));
   }
-  // The wheel's rim: a 2 px gold ring, with a tick at each quarter.
-  const c = margin + ART / 2;
-  const ring = rgb(GOLD.light);
-  for (let y = -24; y <= 24; y++) {
-    for (let x = -24; x <= 24; x++) {
-      const d = Math.sqrt(x * x + y * y);
-      if (d >= 20.5 && d < 22.5) put(img, c + x, c + y, ring);
+  const sky = rgb(NIGHT.dark);
+  const band = rgb(NIGHT.base);
+  const rim = rgb(GOLD.light);
+  const inner = rgb(GOLD.base);
+  for (let y = 0; y < ART; y++) {
+    for (let x = 0; x < ART; x++) {
+      const dx = x + 0.5 - C;
+      const dy = y + 0.5 - C;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d >= RIM_R) continue;
+      const tick = Math.abs(dx) < 1 || Math.abs(dy) < 1;
+      put(
+        img,
+        margin + x,
+        margin + y,
+        d < WINDOW_R ? sky : d < INNER_R ? inner : d < BAND_R ? (tick ? rim : band) : rim,
+      );
     }
   }
-  for (let i = 15; i < 20; i++) {
-    for (const [dx, dy] of [
-      [i, 0],
-      [-i, 0],
-      [0, i],
-      [0, -i],
-    ] as const) {
-      put(img, c + dx, c + dy, rgb(GOLD.base));
+  for (const [x, y, color] of STARS) put(img, margin + x, margin + y, rgb(color));
+  // Vesper, cut to the window so the rim frames her.
+  const v = spritePixels('vesper_calm');
+  for (let y = 0; y < v.h * VESPER_K; y++) {
+    for (let x = 0; x < v.w * VESPER_K; x++) {
+      const ax = VESPER_AT[0] + x;
+      const ay = VESPER_AT[1] + y;
+      if (Math.hypot(ax + 0.5 - C, ay + 0.5 - C) >= WINDOW_R) continue;
+      const j = (Math.floor(y / VESPER_K) * v.w + Math.floor(x / VESPER_K)) * 4;
+      if ((v.data[j + 3] ?? 0) === 0) continue;
+      put(img, margin + ax, margin + ay, [v.data[j] ?? 0, v.data[j + 1] ?? 0, v.data[j + 2] ?? 0]);
     }
   }
-  blit(img, spritePixels('icon_pause'), c - 3, c - 3, 1);
   return img;
 }
 
