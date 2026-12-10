@@ -1,5 +1,5 @@
 import { skyAt } from '../astro';
-import { playSfx } from '../audio';
+import { playSfx, stopSfx } from '../audio';
 import { JOURNAL_TEXT } from '../content/journal';
 import { JOURNAL } from '../content/timing';
 import type { ScenePointer } from '../engine/scene';
@@ -361,6 +361,11 @@ export class PageScene extends MenuScene {
   // --- The steps ---
 
   private toWeather(skipped: boolean): void {
+    if (skipped) {
+      // A breath is four or six seconds long: it doesn't play on under the next step.
+      stopSfx('breath_in');
+      stopSfx('breath_out');
+    }
     const m = this.m;
     if (!m) return;
     endBreath(m, skipped);

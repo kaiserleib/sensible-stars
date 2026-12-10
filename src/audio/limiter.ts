@@ -58,6 +58,13 @@ export class VoiceLimiter {
     return true;
   }
 
+  /** The voices of `id` are being cut short: they count as active only until `at`. */
+  release(id: string, at: number): void {
+    const slot = this.slots.get(id);
+    if (!slot) return;
+    for (let i = 0; i < slot.ends.length; i++) if (slot.ends[i]! > at) slot.ends[i] = at;
+  }
+
   activeCount(now: number, id?: string): number {
     let n = 0;
     for (const [key, slot] of this.slots) {

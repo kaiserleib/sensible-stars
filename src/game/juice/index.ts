@@ -7,8 +7,8 @@ import { createRng, type Rng } from '../../engine/rng';
 import { DUSK, GOLD, NIGHT } from '../../gfx/palette';
 import type { Renderer } from '../../gfx/renderer';
 import type { DrawLayer, System, World } from '../../sim/world';
-import { CARD_W, CARD_X, OPTION_H, optionY } from '../cardview';
-import { candleX, hudLayoutFor } from '../hud';
+import { CARD_W, CARD_X, OPTION_H, optionY, viewLayout } from '../cardview';
+import { candleX, hudLayout, hudLayoutFor } from '../hud';
 import type { GameModule } from '../module';
 
 export const JUICE_Z = 75;
@@ -103,16 +103,20 @@ function slotOf(times: Float64Array): number {
 function onCardGraded(w: World, s: Juice, p: GameEvents['cardGraded']): void {
   // A wrong answer is the card view's to dim; a candle follows `lifeLost`, when it counts.
   if (!p.right) return;
-  const top = optionY(p.picked);
-  const lane = (CARD_W - 24) / GLINTS;
+  // Where the option really is: rows move with the card's height and the screen's. The
+  // layout is in buffer px and the glints are drawn in the playfield.
+  const rect = viewLayout(w)?.options[p.picked];
+  const top = rect ? rect.y - hudLayout().pfTop : optionY(p.picked);
+  const left = rect ? rect.x : CARD_X;
+  const lane = ((rect ? rect.w : CARD_W) - 24) / GLINTS;
   for (let i = 0; i < GLINTS; i++) {
     const k = slotOf(s.glintT);
     const delay = s.rng.range(0, GLINT_STAGGER);
     s.glintT[k] = w.time + delay;
     s.glintLife[k] = GLINT_TIME - delay;
     // One to a lane, so the five spread along the option however the rng lands.
-    s.glintX[k] = CARD_X + 12 + (i + s.rng.range(0.15, 0.85)) * lane;
-    s.glintY[k] = top + s.rng.range(4, OPTION_H - 8);
+    s.glintX[k] = left + 12 + (i + s.rng.range(0.15, 0.85)) * lane;
+    s.glintY[k] = top + s.rng.range(4, (rect ? rect.h : OPTION_H) - 8);
     s.glintRise[k] = s.rng.range(12, 22);
   }
 }
