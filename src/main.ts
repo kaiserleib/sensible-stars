@@ -15,6 +15,7 @@ import { registerServiceWorker, selectPlatform } from './platform/select';
 import { flow, initFlow } from './scenes/flow';
 import { GameScene } from './scenes/GameScene';
 import { applySettings, bindWasdNav, isUiScene, MenuScene, setMinHitSize } from './ui';
+import { setTextFieldHost } from './ui/textField';
 
 const canvas = document.getElementById('game');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('#game canvas missing');
@@ -42,6 +43,8 @@ bindWasdNav((dx, dy) => {
   if (isUiScene(top)) top.onUi({ kind: 'nav', dx, dy });
 });
 setInputSettingsProvider(getSettings);
+// DOM text fields (names, city search, journal pages) are laid over this canvas.
+setTextFieldHost({ canvas, layout: () => display.layout });
 
 const perf = new DebugOverlay();
 const currentWorld = () => GameScene.current?.world ?? null;
