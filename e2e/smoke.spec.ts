@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   answer,
   collectErrors,
@@ -12,15 +12,35 @@ import {
 } from './helpers';
 
 // Title → THE COURSE → a reading → an answer → pause and resume → the reading ends →
-// results, all by touch. `?mute` keeps it silent, `?save=fresh` keeps it off the stored
-// save, `?seed=` makes every run ask the same questions.
-// STUB expectations (wave 0: the stub course lists two readings, the stub director only
-// asks questions): the e2e ticket rewrites the middle for the real app.
-const URL = '/?mute&save=fresh&seed=e2e';
+// results, all by touch. `?mute` keeps it silent, `?save=all` plays on a crafted save
+// with a player in it (and keeps off the stored one), `?seed=` makes every run ask the
+// same questions.
+// The e2e ticket rewrites the middle for the finished app.
+const URL = '/?mute&save=all&seed=e2e';
 
-test('boots to the title without errors', async ({ page }) => {
+/** Reads on through any teach cards until a question is up. */
+async function reachQuestion(page: Page): Promise<void> {
+  for (let i = 0; i < 8; i++) {
+    await expect
+      .poll(async () => (await probe(page))?.card ?? '', { timeout: 10_000 })
+      .toMatch(/^(ask|teach)$/);
+    if ((await probe(page))?.card === 'ask') return;
+    await tapNext(page);
+    await page.waitForTimeout(300);
+  }
+  throw new Error('no question after eight cards');
+}
+
+test('a first launch boots to onboarding without errors', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/?mute');
+  await waitForScene(page, 'OnboardingScene');
+  expect(errors).toEqual([]);
+});
+
+test('with a player, boots to the title', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?mute&save=all');
   await waitForScene(page, 'TitleScene');
   expect(errors).toEqual([]);
 });
@@ -29,10 +49,12 @@ test('title to the course to a reading: answer, pause and resume', async ({ page
   const errors = collectErrors(page);
   await page.goto(URL);
   await tapItem(page, 'TitleScene', 'course');
+  // Tapping a lesson selects it; START in the footer begins it.
   await tapItem(page, 'CourseScene', 'u1.1');
+  await tapItem(page, 'CourseScene', 'start');
   await waitForScene(page, 'GameScene');
 
-  await waitForPhase(page, 'ask');
+  await reachQuestion(page);
   const start = (await probe(page)) as WorldProbe;
   expect(start.phase).toBe('play');
   expect(start.lesson).toBe('u1.1');
@@ -61,14 +83,16 @@ test('title to the course to a reading: answer, pause and resume', async ({ page
     .toBeGreaterThan(frozen.tick + 10);
 
   // On from the feedback: the next question arrives.
+  const before = ((await probe(page)) as WorldProbe).cards;
   await tapNext(page);
-  await waitForPhase(page, 'ask');
-  expect(((await probe(page)) as WorldProbe).cards).toBe(2);
+  await page.waitForTimeout(300);
+  await reachQuestion(page);
+  expect(((await probe(page)) as WorldProbe).cards).toBeGreaterThan(before);
 
   expect(errors).toEqual([]);
 });
 
-test('?lesson= and ?t= jump into a reading; finishing shows results, and RETRY starts over', async ({
+test('?lesson= and ?t= jump into a reading; finishing shows results, and CONTINUE goes to the course', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -88,17 +112,14 @@ test('?lesson= and ?t= jump into a reading; finishing shows results, and RETRY s
   await waitForScene(page, 'ResultsOverlay', 15_000);
   expect(((await probe(page)) as WorldProbe).phase).toBe('over');
 
-  await tapItem(page, 'ResultsOverlay', 'retry');
-  await waitForScene(page, 'GameScene');
-  const again = (await probe(page)) as WorldProbe;
-  expect(again.lesson).toBe('u1.cp');
-  expect(again.asked).toBe(0);
+  await tapItem(page, 'ResultsOverlay', 'continue');
+  await waitForScene(page, 'CourseScene');
   expect(errors).toEqual([]);
 });
 
 test('?scene= boots to a screen, and BACK leaves it', async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto('/?mute&save=fresh&scene=chart');
+  await page.goto('/?mute&save=all&scene=chart');
   await tapItem(page, 'ChartScene', 'back');
   await waitForScene(page, 'TitleScene');
   expect(errors).toEqual([]);

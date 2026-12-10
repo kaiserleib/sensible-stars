@@ -1,11 +1,6 @@
 import '../../src/art';
-import type { Scene } from '../../src/engine/scene';
 import { CanvasRenderer } from '../../src/gfx/canvasRenderer';
 import { drawBar } from '../../src/gfx/ui';
-import { PauseOverlay } from '../../src/scenes/PauseOverlay';
-import { ResultsOverlay } from '../../src/scenes/ResultsOverlay';
-import { SettingsOverlay } from '../../src/scenes/SettingsOverlay';
-import { TitleScene } from '../../src/scenes/TitleScene';
 import {
   BANDS_GOLD,
   DIM,
@@ -34,8 +29,8 @@ const BUTTON_STATES: readonly (readonly [string, Partial<ButtonOpts>])[] = [
   ['VALUE, FOCUSED', { value: 'OFF', focused: true }],
 ];
 
-// The shared look (the sky, a window, buttons, the select bar, the logo), then the menu
-// screens drawn by the real scenes. Display only: nothing here takes input.
+// The shared look: the sky, a window, buttons, the select bar, the logo. The menu screens
+// themselves are in the Screens section (tools/sections/screens.ts). Display only.
 registerGallerySection('Menus', (root, g) => {
   const zoom = Math.min(g.zoom, 2);
   const card = (name: string, w: number, h: number) => {
@@ -62,26 +57,8 @@ registerGallerySection('Menus', (root, g) => {
   parts.append(kit.card);
   root.append(parts);
 
-  const results = new ResultsOverlay();
-  results.enter({ launch: {}, result: { score: 1230, best: 1230, prevBest: 800, newBest: true } });
-  const screens: [string, Scene][] = [
-    ['Title', new TitleScene()],
-    ['Settings', new SettingsOverlay()],
-    // Not entered: entering would hold the audio.
-    ['Pause', new PauseOverlay()],
-    ['Results', results],
-  ];
-  root.append(el('h3', { text: 'Screens' }));
-  const grid = el('div', { class: 'grid' });
-  const views = screens.map(([name, scene]) => {
-    const v = card(name, 240, 400);
-    grid.append(v.card);
-    return { scene, ...v };
-  });
-  root.append(grid);
-
   const shootAt = shootingTime(0);
-  g.animate((dt, t) => {
+  g.animate((_dt, t) => {
     drawNight(sky400.r, t);
     drawNight(sky520.r, t);
     drawNight(skySill.r, t, { sill: true });
@@ -112,12 +89,5 @@ registerGallerySection('Menus', (root, g) => {
     drawPipRow(r, { ...slider, y: 290 }, 'PIPS', 3, 5, { focused: true, t });
     drawSelectBar(r, 12, 320, 216, 24, t);
     r.text('THE SELECT BAR', 120, 328, { align: 'center', color: TEXT });
-
-    for (const v of views) {
-      v.scene.update(Math.min(dt, 0.05));
-      // The overlays have no backdrop of their own: stand the sky in for the scene below.
-      drawNight(v.r, t);
-      v.scene.render(v.r, 1);
-    }
   });
 });

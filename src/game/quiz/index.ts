@@ -12,5 +12,6 @@ export {
   zodiacItems,
 } from './items';
 export { makeAsk } from './ask';
+export { itemLabel } from './label';
 export { makeTeach } from './teach';
 export { lessonSpec, stargazingSpec, tonightSpec, unitLessons } from './course';
