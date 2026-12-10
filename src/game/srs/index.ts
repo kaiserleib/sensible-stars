@@ -1,6 +1,6 @@
-// STUB (T04): the scheduler. Pure functions over a `Memory`; the director is the only
-// caller that writes. `memOf`, `applyTeach` and `applyGrade` follow docs/design.md →
-// "Spaced repetition"; `drawItem` is uniform (T04 adds the weights and silent help).
+// The scheduler (docs/design.md → "Spaced repetition"). Pure functions over a `Memory`:
+// what a teach card and an answer do to an item, which item to draw next, and the queue
+// that brings a miss back a few cards later. The director is the only caller that writes.
 import { SRS } from '../../content/srs';
 import type { Rng } from '../../engine/rng';
 import type { ItemMem, ItemMove, Memory } from '../../sim/types';
@@ -78,21 +78,60 @@ export interface DrawOptions {
   exclude?: string;
 }
 
+/** The strength a teach card or a miss leaves an item at (STRENGTH_NAMES: 'SEEN'). */
+const SEEN = 1;
+
 /**
- * The next item to ask from `pool`, or null if it is empty. STUB: uniform over the pool
- * (minus `exclude`), ignoring memory, `asked`, the day and `help`.
+ * How heavily one item weighs in a draw. New; just taught or just missed and not yet
+ * answered right in this reading; due; not due. Then the repeat and help multipliers.
+ */
+export function weightOf(
+  m: Memory,
+  item: string,
+  asked: Asked,
+  today: number,
+  help = false,
+): number {
+  const mem = m[item];
+  const s = mem?.s ?? 0;
+  let w: number;
+  if (s === 0) w = SRS.weightNew;
+  else if (s === SEEN && !asked.right.has(item)) w = SRS.weightSeen;
+  else w = (mem?.due ?? 0) <= today ? SRS.weightDue : SRS.weightNotDue;
+  if ((asked.counts.get(item) ?? 0) > 0) w *= SRS.repeatFactor;
+  if (help && s >= SRS.helpMinStrength) w *= SRS.helpFactor;
+  return w;
+}
+
+/**
+ * The next item to ask from `pool`: one weighted draw, or null if the pool is empty.
+ * Uses exactly one rng value whenever the pool is not empty, so a reading replays from
+ * its seed whatever the pool held.
  */
 export function drawItem(
-  _m: Memory,
+  m: Memory,
   pool: readonly string[],
-  _asked: Asked,
-  _today: number,
+  asked: Asked,
+  today: number,
   rng: Rng,
   opts: DrawOptions = {},
 ): string | null {
   if (pool.length === 0) return null;
-  const rest = pool.filter((it) => it !== opts.exclude);
-  return rng.pick(rest.length > 0 ? rest : pool);
+  const help = opts.help === true;
+  // The item just asked sits out, unless nothing else is left.
+  const exclude = pool.some((it) => it !== opts.exclude) ? opts.exclude : undefined;
+  const weights = pool.map((it) => (it === exclude ? 0 : weightOf(m, it, asked, today, help)));
+  let r = rng.next() * weights.reduce((sum, w) => sum + w, 0);
+  let last: string | null = null;
+  for (let i = 0; i < pool.length; i++) {
+    const w = weights[i]!;
+    if (w <= 0) continue;
+    last = pool[i]!;
+    r -= w;
+    if (r < 0) return last;
+  }
+  // Float drift left a sliver past the end.
+  return last;
 }
 
 /** Missed items waiting to come back later in the same reading. */
@@ -108,13 +147,16 @@ export function clearQueue(q: RequeueQueue): void {
   q.entries.length = 0;
 }
 
-/** `card`: how many cards have been shown so far. The item comes back 3 to 6 cards later. */
+/**
+ * `card`: how many cards have been shown so far. The item comes back `requeueMin` to
+ * `requeueMax` cards later. An item already queued keeps its slot, and no rng value is spent.
+ */
 export function requeue(q: RequeueQueue, item: string, card: number, rng: Rng): void {
   if (q.entries.some((e) => e.item === item)) return;
   q.entries.push({ item, at: card + rng.int(SRS.requeueMin, SRS.requeueMax) });
 }
 
-/** Removes and returns the first requeued item that has come due, or null. */
+/** Removes and returns the longest-queued item that has come due, or null. */
 export function dueRequeue(q: RequeueQueue, card: number): string | null {
   const i = q.entries.findIndex((e) => e.at <= card);
   return i < 0 ? null : (q.entries.splice(i, 1)[0]?.item ?? null);
@@ -123,7 +165,10 @@ export function dueRequeue(q: RequeueQueue, card: number): string | null {
 /** How many of `items` sit at each strength, 0..5. */
 export function histogram(m: Memory, items: readonly string[]): number[] {
   const out = new Array<number>(SRS.maxStrength + 1).fill(0);
-  for (const it of items) out[memOf(m, it).s]!++;
+  for (const it of items) {
+    const s = Math.min(SRS.maxStrength, Math.max(0, Math.floor(m[it]?.s ?? 0)));
+    out[s]!++;
+  }
   return out;
 }
 

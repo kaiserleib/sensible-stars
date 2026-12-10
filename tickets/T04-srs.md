@@ -1,5 +1,5 @@
 # T04 — The scheduler
-Status: todo
+Status: done
 Wave: 1 · Depends on: T00 · Blocks: T18, T27
 
 ## Goal
@@ -25,9 +25,9 @@ Everything else is read-only.
 Port the sibling's tests and adapt: every strength transition and due date; wrong → 1 and due today; a missing item behaves as new; draw weights measured over 20,000 draws within 10%; `repeatFactor`, `help` and `exclude`; requeue timing bounds and no duplicates; determinism for a seed.
 
 ## Acceptance criteria
-- [ ] Every function above is exported and tested
-- [ ] No import from the DOM or from other feature folders
-- [ ] build, test, lint pass; committed
+- [x] Every function above is exported and tested
+- [x] No import from the DOM or from other feature folders
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 Which items exist (T18). The director that calls these (T27).
@@ -36,7 +36,15 @@ Which items exist (T18). The director that calls these (T27).
 Reads `src/sim/types.ts`.
 
 ## Contract changes
-*(Filled in by the implementer.)*
+None. Every export of the stub keeps its name and signature; `tests/wave0.test.ts` passes unchanged. Added: `weightOf(m, item, asked, today, help?)`, exported so that T27 and the tests can read one item's draw weight.
 
 ## Notes
-*(Filled in by the implementer.)*
+- **`weightSeen` is for strength exactly 1, not "strength ≥ 1".** Requirement 2 says `weightSeen` applies to "strength ≥ 1 not yet answered right in this reading". Read literally, every item that is not new would weigh 10 until it is answered right in the reading: a mastered item not due for three weeks would be drawn more often than a new one (8), and `weightDue` would almost never apply (an item answered right in a reading is nearly always not due afterwards). I read the design's "seen" as the strength name SEEN (1): just taught, or just missed. So: strength 0 → `weightNew`; strength 1 and not yet right in this reading → `weightSeen`; otherwise `weightDue` or `weightNotDue` by the due day. `../book-smart-blackjack` does the same. If the literal reading was meant, it is a one-line change in `weightOf` (`s === SEEN` → `s >= SEEN`) and two tests.
+- **`Asked` keeps the stub's field names**, `counts` and `right` (the ticket calls the set `rightThisReading`), since the wave notes say the stub's exports win.
+- **Not ported from the sibling: "right again before it was due stays where it is".** The design here says right is always +1, and the wave-0 test expects it, so a right answer always moves up. In a lesson this means an item taught and answered right twice on one day reaches strength 3. T34 may want to look at that when balancing.
+- `applyTeach` does not count as an answer (`seen` stays 0). `isNew` is strength 0, so a taught item is no longer new.
+- `drawItem` spends exactly one rng value for any pool that is not empty, and none for an empty one. `requeue` spends none when the item is already queued.
+- `dueRequeue` returns the longest-queued item that has come due (queue order), not the one with the smallest `at`.
+- `histogram` clamps a strength outside 0..5 into the nearest bucket, so a damaged save cannot make it throw.
+- The weight tests draw 20,000 times with a fixed seed and check each share within 10%. The not-due share uses two not-due items, since one alone is 1 part in 25 and too noisy for 10%.
+- No dev server, browser or e2e was needed: nothing here is visual.
