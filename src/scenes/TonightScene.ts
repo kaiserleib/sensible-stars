@@ -273,7 +273,7 @@ export class TonightScene extends MenuScene {
       }
       case 'review':
         sfx('ui_confirm');
-        this.leave(() => flow.launch({ lessonId: TONIGHT_ID }));
+        this.leave(() => flow.launch({ lessonId: TONIGHT_ID, onDone: () => flow.tonight() }));
         return;
       case 'done':
         sfx('ui_confirm');

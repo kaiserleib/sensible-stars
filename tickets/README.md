@@ -58,19 +58,19 @@ Wave 5  T35 pwa, icon, readme, privacy, deploy check   ∥   T36 e2e + perf
 | T24 | Words: the daily sky, affirmations, small things | T00 | done |
 | T25 | Words: everything Vesper says | T00 | done |
 | T26 | Vesper in a reading | T07, T25 | done |
-| T27 | The director: lessons, Checkpoints, review, Stargazing | T04, T18, T19 | todo |
+| T27 | The director: lessons, Checkpoints, review, Stargazing | T04, T18, T19 | done |
 | T28 | HUD and juice | T06, T08 | done |
 | T29 | The birth form and the People screen | T01, T02, T05, T10, T12 | done |
-| T30 | Menus and flow: title, course, results, pause, settings, about, stats | T05, T10, T18 | todo |
-| T31 | My Chart and The Two of You | T03, T05, T11, T20 | todo |
-| T32 | Onboarding and the cast | T20, T26, T29 | todo |
-| T33 | Tonight's Sky | T03, T05, T11, T37, T38 | todo |
+| T30 | Menus and flow: title, course, results, pause, settings, about, stats | T05, T10, T18 | done |
+| T31 | My Chart and The Two of You | T03, T05, T11, T20 | done |
+| T32 | Onboarding and the cast | T20, T26, T29 | done |
+| T33 | Tonight's Sky | T03, T05, T11, T37, T38 | done |
 | T34 | Integration, bots, balance, dev saves | all before | todo |
 | T35 | PWA, icon, README, privacy page, deploy check | T34 | todo |
 | T36 | End-to-end tests and performance | T34 | todo |
 | T37 | The journal store | T00 | done |
 | T38 | Words: the journal prompts | T00 | done |
-| T39 | The journal: tonight's page and every page before it | T03, T05, T11, T12, T37, T38 | todo |
+| T39 | The journal: tonight's page and every page before it | T03, T05, T11, T12, T37, T38 | done |
 
 ## Rules for every ticket
 

@@ -536,7 +536,16 @@ function swap(next: JournalStore): void {
  * writes whenever the app is hidden or the page goes away. Call once at boot, after the
  * platform is selected. Never rejects; pages written before it resolves are dropped.
  */
-export async function loadJournal(): Promise<void> {
+export function loadJournal(): Promise<void> {
+  // Safe to call from boot and from any screen: a second call would otherwise swap in a
+  // fresh store and drop changes not yet written.
+  loadedOnce ??= loadNow();
+  return loadedOnce;
+}
+
+let loadedOnce: Promise<void> | null = null;
+
+async function loadNow(): Promise<void> {
   if (memoryMode) {
     for (const cb of listeners) cb();
     return;
@@ -552,6 +561,7 @@ export async function loadJournal(): Promise<void> {
  * Nothing touches platform storage afterwards, even if `loadJournal` is called.
  */
 export function useMemoryJournal(pages: readonly JournalPage[] = []): void {
+  loadedOnce = null;
   memoryMode = true;
   swap(new JournalStore(new MemoryStorage(), {}, pages));
   for (const cb of listeners) cb();
@@ -559,6 +569,7 @@ export function useMemoryJournal(pages: readonly JournalPage[] = []): void {
 
 /** Test helper: back to the pre-boot state, with no listeners. */
 export function resetJournalForTests(): void {
+  loadedOnce = null;
   listeners.clear();
   memoryMode = false;
   swap(new JournalStore(new MemoryStorage(), {}, []));
