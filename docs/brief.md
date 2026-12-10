@@ -129,3 +129,13 @@ Free, with no ads, no accounts and no tracking. Names and birth details never le
 - Pixel-art wheel at 240 px; no red and no flashing; quiet lullaby music that plays during lessons.
 - Silent help after two misses in a Checkpoint.
 - The web build is the full app, everything in 1.0 is free, and nothing leaves the device.
+
+## Addendum, 2026-12-10: mindful journaling
+
+Added by the user after the brief was shown:
+
+> Kaiser would like mindful journaling added to Sensible Stars as a feature.
+
+One page a night, private to the device. The sky supplies the prompt (the Moon's phase one night, the player's own Moon sign the next); the practice is the evidence-based kind: naming feelings, three good things, checking a worry, writing to yourself as to a friend. A page can start with a minute of breathing with the Moon and a one-tap "weather inside". Tonight's Sky offers the page after the small thing, and the title menu has a Journal with every past page, a four-week strip of Moon phases and weather, and a plain-text export.
+
+Calls I made: one page per day, editable and deletable; 2,000 characters; 84 prompts; the breathing and the weather are optional; +20 XP and the streak for a night's first page, and no other gamification of writing; nothing ever reads or analyses a page, and pages leave the device only through EXPORT; DELETE EVERYTHING removes them.

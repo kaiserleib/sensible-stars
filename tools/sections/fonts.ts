@@ -19,7 +19,7 @@ const CHARSETS = [
 registerGallerySection(
   'Fonts',
   (root, g) => {
-    // The look the UI font is modeled on: T00's placeholder (canvas 8px monospace into the
+    // The look the UI font is modeled on: T00's stand-in (canvas 8px monospace into the
     // 240-px buffer, 1 px black shadow) next to the bitmap font drawing the same text.
     const cmp = el('div', { class: 'grid' });
     const old = pixelCanvas(150, 30, g.zoom, BG);

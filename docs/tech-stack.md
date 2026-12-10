@@ -11,7 +11,8 @@ Unlike `design.md` and `art-direction.md`, this document describes what **alread
 | Rendering | **Canvas 2D** at a fixed low logical resolution, nearest-neighbor upscaled. No game framework. All drawing goes through the `Renderer` interface, so it can be swapped for WebGL if profiling ever calls for it. |
 | Art | **Procedural pixel art in code**: string-grid sprites → cached offscreen canvases. No image files. |
 | Audio | **Web Audio**: sfxr-style layered presets and a 4-channel step sequencer (two pulses, triangle, noise drums). No audio files. |
-| Simulation | Fixed 60 Hz timestep, seeded PRNG (mulberry32), pooled entities. Deterministic, and it runs headless in Vitest. |
+| Simulation | Fixed 60 Hz timestep, seeded PRNG (mulberry32). Deterministic, and it runs headless in Vitest. |
+| Astronomy | **astronomy-engine** (MIT), the one runtime dependency: planet positions and sidereal time. Bundled, works offline. Only `src/astro` imports it. |
 | Tests | **Vitest** (unit and headless simulation), **Playwright** (browser smoke test) |
 | Web | **PWA** on GitHub Pages: generated icons, hand-written service worker |
 | Mobile | **Capacitor 8** wrapping the same `dist/` (see `docs/mobile.md`) |
@@ -86,40 +87,73 @@ docs/, tickets/           design, contracts, the work
 
 ## Contracts
 
-The contracts are `src/sim/types.ts`, `src/sim/world.ts`, `src/engine/events.ts` (`GameEvents`), `src/gfx/renderer.ts` and `src/game/module.ts`. **Read them; they are short and commented.** Parallel tickets depend on these shapes.
+The contracts are `src/astro/types.ts`, `src/sim/types.ts`, `src/sim/world.ts`, `src/engine/events.ts` (`GameEvents`), `src/content/types.ts`, `src/gfx/renderer.ts`, `src/game/module.ts`, and the exported functions of each folder listed under "Feature folders". **Read them; they are short and commented.** Parallel tickets depend on these shapes.
 
 - Change contracts only additively: new optional fields, new events at the end, new functions. Never change an existing payload or constant. Record every change in your ticket's "Contract changes" section.
-- The coordinator may land a contracts-first commit before a wave, so that every ticket in the wave codes against the same shapes.
+- A stub (`STUB` in a comment) names the ticket that fills it. Code against its exported signatures, not its behavior. Where the table under "Feature folders" and a stub's signature differ, the stub is right (`tickets/WAVE1-NOTES.md`).
+
+### The chart (`astro/types.ts`)
+Longitudes are tropical ecliptic degrees, 0 ≤ lon < 360. `SIGNS`, `PLANETS`, `POINTS`, `BODIES`, `ASPECTS`, `ELEMENTS`, `MODES` are the id lists, in canonical order. A `Birth` is a local date, `minute` after midnight (null = unknown) and a `Place`. A `Chart` has a `Placement` for every body (check `known` before using one), `aspects` tightest first, element and mode counts, `dominant` and `ruler`. `SynAspect` (between two charts; `a` belongs to the first) and `Transit` (a sky planet to a natal body) carry a `weight`. `Sky` is the ten planets at an instant plus the Moon's `phase`.
 
 ### `Intent` (`sim/types.ts`)
-One tick of player intent: `x`, `y` (stick/keys vector), `targetX`, `targetY` (mouse: the playfield point to move toward, or null) and `action` (true on the tick of a tap, click or confirm key). The input module writes it; bots and tests write it directly.
+This game has one input: `world.input.choice`, a `Choice` (`opt0`..`opt3`, `next`) or null. `GameScene` writes it before each tick from taps (`choiceAt` in `game/cardview`) and keys (`choiceForKey`); bots and tests write it directly; `game.step` clears it after the systems have run. A system that is not waiting for a choice treats it as nothing. The scaffold's movement fields are still on the type and unused, and the virtual stick is gone: a touch is forwarded to the scenes as a pointer event.
 
 ### `World` (`sim/world.ts`)
-`tick`, `time`, `rng` (the only randomness in the sim), `events`, `input`, `phase`, `god`, `run` (`seed`, `score`, `lives`, `time`), `nextId()`, plus the game's entities (pools and singletons). `run.time` is the clock that pacing and scripts read, so that the "jump to moment" hook can set it.
+`tick`, `time`, `rng` (the only randomness in the sim), `events`, `input`, `phase` (`play` / `over`), `god` (misses don't count), `run` (`seed`, `score` = XP this reading, `lives` = misses left, `time`), `nextId()`, `today` (the day number, injected so the sim never reads a clock), `people` (everyone's `PersonChart`, the player first; read-only), `sky` (read-only), and three pieces of state, each with one writer:
+
+| State | Type (`sim/types.ts`) | Writer |
+|---|---|---|
+| `world.card` | `CardState`: phase, the `Card`, the option picked, right or not, seconds in the phase | `game/card` |
+| `world.lesson` | `Lesson`: the spec, asked / right / misses, the run of right answers, teach groups pending, silent help, `closed`, `cleared`, `moved` | `game/lesson` |
+| `world.memory` | `Memory`: item id → `{ s, due, seen, wrong }`; a missing id is a new item | `game/lesson` (through `game/srs` functions) |
+| `world.run`, `world.phase` | | `game/lesson` |
+| `world.input` | | `GameScene`, or the bot / test |
+
+Everyone may read everything. `WorldOptions`: `seed`, `god`, `spec` (a `LessonSpec`; default `fixtureSpec()`), `memory` (copied), `today`, `people`, `sky` (defaults from `src/sim/fixtures.ts`: two fictional people with hand-made charts, and a fixed sky).
+
+### Items, groups and cards
+An **item** is one askable fact, named by a string id (`z.element.leo`, `c.0.sign.moon`, `s.3.do.mars-moon`); a **group** (`g.…`) is a teach card and the items it introduces. The full scheme is in `docs/design.md` → "Items". A `Card` is either `teach` (title, `body`, `affirmation`, `smallThing`) or `ask` (`ask`, `options`, `correct`, `why`), with a `focus` saying what the mini wheel should show. Only `game/quiz` makes cards; only `game/card` puts one on screen.
 
 ### Modules (`game/module.ts`, `game/modules.ts`)
-Every feature is a `GameModule` exported from its folder's `index.ts`: an optional `init(world)` to subscribe to events, `systems` that run each tick, and `layers` that draw. `SIM_MODULES` is the simulation in system order; headless runs use exactly these. `MODULES` adds input in front and presentation (fx, HUD) behind. `createGame()` (`game/game.ts`) is the only place the order is applied and pools are compacted.
+Every feature is a `GameModule` exported from its folder's `index.ts`: an optional `init(world)` to subscribe to events, `systems` that run each tick, and `layers` that draw. `SIM_MODULES` is the simulation in system order; headless runs use exactly these. `MODULES` adds presentation behind. `createGame()` (`game/game.ts`) is the only place the order is applied. Every module is already listed (wave 0 put a stub in each folder), so a ticket fills its folder and never edits `modules.ts`.
 
-**System order** (= module order), as it stands: input → *placeholder (player → spawn → fallers)* → fx → hud. Replace the middle with the real game's order and write it here.
+**System order** (= module order): `lesson` (the director: which card comes next, memory, XP, misses) → `card` (the card on screen: locks, the answer, feedback). Presentation after: `wheelview`, `vesper`, `cardview`, `fx`, `juice`, `hud`.
 
-**Draw z:** fx shake −1, background 0, entities 40, player 60, fx 70, stick 90, fx overlay (toasts) 95, HUD 100.
+**Draw z:** night sky 0, mini wheel 20, Vesper and her bubble 50, the card 60, options 65, fx 70, juice 75, the book-closed dim 90, fx overlay (toasts) 95, HUD 100.
 
-### Who owns which state
-| State | Writer |
-|---|---|
-| `world.input` | input module (or the bot / test) |
-| `world.run.time`, `world.phase` | *placeholder; the director in a real game* |
-| `world.run.score`, `world.run.lives` | *placeholder; the rules module in a real game* |
-| *each pool* | *its module; others spawn through an exported function* |
+### Feature folders
+
+| Folder | Owns | Exports (everything else goes through events) |
+|---|---|---|
+| `src/astro` | the chart calculator; pure, no DOM | `castChart(birth) → Chart`, `utcOf(birth) → ms`, `chartFromLongitudes(lons, opts?) → Chart` (a chart from bare longitudes: fixtures, tests), `skyAt(utcMs) → Sky`, `synastry(a, b) → SynAspect[]` (the pair's aspects, heaviest first, at most `ORBS.synastryTop`, with the widening rule), `transits(sky, chart) → Transit[]` (heaviest first), `signOf(lon)`, `signIndex(sign)`, `toneOf(kind, a, b, natal)`, `aspectBetween(lonA, lonB, orbs) → { kind, orb } \| null` |
+| `src/places` | the city table and search | `searchCities(query, limit?) → City[]`, `placeOf(city) → Place`, `manualPlace(lat, lon, offsetMin) → Place`, `CITY_COUNT` |
+| `src/lore` | turning a chart into words; pure | `readPlacement(p, body, viewer)`, `readHouse(p, house)`, `readAspect(p, aspect)`, `readElement(p)`, `readRuler(p)`, `readSynastry(you, other, aspect)` (each → `Reading`: `title`, `tradition`, `affirmation`, `smallThing`), `tonightReading(sky, you, day) → TonightReading`, `journalPrompt(sky, you, day)`, `nextJournalPrompt(id)`, `journalPromptText(id)`, `smallThingText(id)`, `placementLine(pl)`, `aspectLine(a, names)`, `unhelpful(kind, rng, n)` |
+| `game/srs` | pure scheduler | `memOf(m, item)`, `applyTeach(m, item, today)`, `applyGrade(m, item, right, today) → ItemMove`, `isDue`, `dueItems(m, items, today)`, `drawItem(m, pool, asked, today, rng, help?)`, the requeue queue (`createQueue`, `requeue`, `dueRequeue`), `histogram(m, items)`, `averageStrength(m, items)` |
+| `game/quiz` | pure question maker: which items and groups exist for these people, and the cards for them | `allItems(people)`, `personItems(p)`, `pairItems(you, other)`, `groupOf(item)`, `groupItems(group, people)`, `itemBody(item)`, `makeTeach(group, people) → Card \| null`, `makeAsk(item, people, rng) → Card \| null`, `lessonSpec(id, people) → LessonSpec \| null`, `tonightSpec(people, memory, today)`, `stargazingSpec(people, memory)`, `unitLessons(people, person?)` (the lesson ids that exist for this chart) |
+| `game/card` | `world.card` and the card's state machine | `showCard(w, card)`, `clearCard(w)` |
+| `game/lesson` | the director: `world.lesson`, `world.memory`, `world.run`, `world.phase` | `startRun(w, skip)`, `summarize(w, completed) → LessonSummary` |
+| `game/cardview` | the card and its options: drawing and hit-testing | `choiceAt(w, x, y)`, `choiceForKey(w, code)` |
+| `game/wheelview` | the mini wheel in a reading | — |
+| `game/vesper` | Vesper and her bubble in a reading | — |
+| `game/juice` | sparkles, candles going out, the book-closed dim | — |
+| `game/hud` | top row: progress, candles, pause | `hudLayout()`, `hudPauseHit(x, y)` |
+| `src/ui` | widgets shared by scenes: `wheel.ts` (`drawWheel`, `wheelHit`), `night.ts` (`drawNight`), `reading.ts` (`layoutReading`, `drawReading`: the three-part card), `textField.ts` (the DOM text field, single- or multi-line), `stepper.ts`, `scroll.ts`, `breath.ts` (the journal's breathing Moon) | functions and small classes |
+| `src/meta` | the save, and the people's charts (`peopleCharts()`, cast once and cached) | see `src/meta/index.ts` |
+| `src/meta/journal.ts`, `journalStore.ts` | the journal: one page a night, stored apart from the save under a key per month; nothing here or anywhere reads a page's text except to draw, save and export it | `loadJournal`, `pageFor(day)`, `savePage`, `deletePage`, `listPages`, `recentPages`, `clearJournal`, `flushJournal`, `exportText` (import from `src/meta/journal` and `src/meta/journalStore`, not the index) |
+| `src/scenes` | every screen; `flow.ts` routes between them | `flow.*` |
+
+How a card flows between them: the director picks what comes next (a teach group, a requeued miss, a drawn item) with `game/srs`, makes the `Card` with `game/quiz` and calls `showCard` → the card module emits `cardShown`; a teach card waits for `next`, a question waits for an option and emits `cardGraded`, then shows feedback and waits for `next` → `cardOver`. The director hears `cardShown` (a teach card: its items go 0 → 1, `itemGraded`) and `cardGraded` (memory, XP, misses: `itemGraded`, `scoreChanged`, `lifeLost`, `lessonProgress`, `vesperSays`, and `bookClosed` on the last miss), and on `cardOver` shows the next card or ends the reading with `runOver`.
 
 ### `GameEvents` (`engine/events.ts`)
-Modules talk through `world.events`. Generic events in the scaffold: `runStarted`, `scoreChanged`, `lifeLost`, `runOver`, `songRequested`, `sfx { id, x?, pitch? }`, `shake`, `hitstop`, `haptic`, `toast`, `pauseRequested`. The placeholder adds `fallerCaught` and `playerHit`. Dispatch is **synchronous**; release pooled objects with `pool.release()` (compaction happens at the end of the tick). `tests/ids.test.ts` checks every event has an emitter and a listener, and `tests/sim/harness.ts` lists them all (`EVENT_TYPES`): add new events to both.
+Modules talk through `world.events`. Dispatch is **synchronous**. Read the file: every event has a comment. Run flow: `runStarted`, `scoreChanged`, `lifeLost`, `runOver`. Cards: `cardShown`, `cardGraded`, `cardOver`. Lesson: `itemGraded`, `lessonProgress`, `vesperSays`, `bookClosed`. Presentation: `songRequested`, `sfx`, `shake` and `hitstop` (never emitted in this game), `haptic`, `toast`, `pauseRequested`.
+
+`tests/ids.test.ts` audits ids across the source and `tests/sim/harness.ts` lists every event (`EVENT_TYPES`): add new events to both. While the build is in progress the audit's `BUILDING` flag is on and it only checks that ids named in the source exist; the integration ticket turns it off.
 
 ### `Renderer` (`gfx/renderer.ts`)
-`sprite(id, x, y, opts?)`, `rect`, `text(str, x, y, { color, align, shadow, font })`, `circle`, plus `offsetY`, `shakeX/Y`, `width`, `height` and the raw `ctx`. Sprite positions are centers, rounded to whole pixels at draw time. A missing sprite id draws nothing.
+`sprite(id, x, y, opts?)`, `rect`, `text(str, x, y, { color, align, shadow, font })`, `circle`, plus `offsetY`, `shakeX/Y`, `width`, `height` and the raw `ctx`. Sprite positions are centers, rounded to whole pixels at draw time. A missing sprite id draws nothing. Wrap text with `wrapText(str, width, font)` from `gfx/wrap.ts` and fill `{name}` with `fill()`.
 
 ### Content as data
-All tunables live in `src/content/*.ts` as typed `const` records, never inside system code. A balance pass should only touch `content/`.
+All tunables and all words live in `src/content/` as typed `const` tables, never inside system code: `zodiac.ts` (the facts, orbs and weights), `course.ts`, `srs.ts`, `xp.ts`, `timing.ts`, `limits.ts` (length limits and banned words), and the text tables shaped by `types.ts` (`readings/inner.ts`, `readings/outer.ts`, `readings/houses.ts`, `readings/aspects.ts`, `scenarios.ts`, `synastry.ts`, `daily.ts`, `affirmations.ts`, `smallThings.ts`, `skyfacts.ts`, `teach.ts`, `vesper.ts`), plus `journal.ts` (the prompts; its own shape and its own test, `tests/content-journal.test.ts`). `tests/content-rules.test.ts` walks every text table: ASCII only, within its limit, no banned words, no `STUB` left once `BUILDING` is off.
 
 ## Rules of the road
 

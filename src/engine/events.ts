@@ -1,5 +1,3 @@
-import type { FallerKind } from '../sim/types';
-
 type Listener<P> = (payload: P) => void;
 type ListenerMap<E> = { [K in keyof E]?: Listener<E[K]>[] };
 
@@ -40,27 +38,45 @@ export class EventBus<E extends object> {
 /** Payload for events that carry no data; emit them with `{}`. */
 export type NoPayload = Record<string, never>;
 
+export type VesperMood = 'calm' | 'pleased' | 'thinking' | 'sleepy';
+
 /**
  * Everything modules say to each other. Add events at the end; never change a payload.
  * Positions are playfield px.
  */
 export interface GameEvents {
-  // --- PLACEHOLDER GAME (the first build wave replaces these with the real game's events) ---
-  /** The player touched a good faller. */
-  fallerCaught: { kind: FallerKind; x: number; y: number };
-  /** The player touched a bad faller and was not invulnerable. */
-  playerHit: { x: number; y: number };
   // --- Run flow ---
-  /** A run began (or was skipped to `time` seconds by a dev flag). */
+  /** A reading began (or was skipped `time` questions in by a dev flag). */
   runStarted: { time: number };
+  /** XP changed. `x`, `y`: where a popup may rise from. */
   scoreChanged: { score: number; delta: number; x: number; y: number };
+  /** A miss that counts (Checkpoint, Stargazing). */
   lifeLost: { livesLeft: number };
+  /** The reading is over. `victory` is false when the book was closed. */
   runOver: { victory: boolean };
+  // --- Cards (emitted by game/card) ---
+  /** A card came up. */
+  cardShown: { kind: 'teach' | 'ask'; id: string };
+  /** A question was answered. The card is still on screen, in feedback. */
+  cardGraded: { item: string; right: boolean; picked: number; correct: number };
+  /** The card has gone; the director may show the next. */
+  cardOver: { kind: 'teach' | 'ask'; id: string };
+  // --- Lesson (emitted by game/lesson) ---
+  /** An item's strength changed (a teach card or an answer). */
+  itemGraded: { item: string; right: boolean; from: number; to: number };
+  /** `done` of `total` questions (`total` 0 = endless). */
+  lessonProgress: { done: number; total: number };
+  /** Vesper has something to say. `text` is ready to draw. */
+  vesperSays: { text: string; mood: VesperMood };
+  /** The last allowed miss: the book closes, then `runOver { victory: false }`. */
+  bookClosed: NoPayload;
   // --- Presentation ---
   songRequested: { id: string };
   /** `pitch` multiplies the preset's frequencies (1 = as written). */
   sfx: { id: string; x?: number; pitch?: number };
+  /** Never emitted in this game (docs/art-direction.md: no shake); kept for the scaffold's fx. */
   shake: { mag: number; dur: number };
+  /** Never emitted in this game. */
   hitstop: { dur: number };
   haptic: { kind: 'light' | 'medium' | 'heavy' };
   toast: { text: string };

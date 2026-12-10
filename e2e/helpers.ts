@@ -1,4 +1,4 @@
-import { expect, type CDPSession, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 // Everything here goes through the dev-only hooks `window.__scene`, `window.__game` and
 // `window.__perf` (src/main.ts, docs/tech-stack.md → "Dev hooks"), so taps land on real
@@ -9,15 +9,25 @@ export interface Point {
   y: number;
 }
 
-/** PLACEHOLDER: the handful of world fields the smoke test reads. Extend it per game. */
+/** The handful of world fields the smoke test reads. Extend it per test. */
 export interface WorldProbe {
   tick: number;
+  /** `play` or `over`. */
   phase: string;
-  time: number;
-  playerX: number;
-  score: number;
+  /** The lesson id. */
+  lesson: string;
+  asked: number;
+  right: number;
+  misses: number;
+  /** Cards shown so far. */
+  cards: number;
+  xp: number;
   lives: number;
-  fallers: number;
+  /** The card's phase: `idle`, `teach`, `ask`, `feedback`. */
+  card: string;
+  /** Options on the card, and which is right (-1 with no question up). */
+  options: number;
+  correct: number;
 }
 
 export interface PerfRun {
@@ -97,20 +107,31 @@ export function probe(page: Page): Promise<WorldProbe | null> {
     interface W {
       tick: number;
       phase: string;
-      player: { x: number };
-      fallers: { count: number };
-      run: { score: number; lives: number; time: number };
+      run: { score: number; lives: number };
+      lesson: {
+        spec: { id: string };
+        asked: number;
+        right: number;
+        misses: number;
+        cards: number;
+      };
+      card: { phase: string; card: { options: string[]; correct: number } | null };
     }
     const w = (window as unknown as { __game?: { world: W | null } }).__game?.world;
     if (!w) return null;
     return {
       tick: w.tick,
       phase: w.phase,
-      time: w.run.time,
-      playerX: w.player.x,
-      score: w.run.score,
+      lesson: w.lesson.spec.id,
+      asked: w.lesson.asked,
+      right: w.lesson.right,
+      misses: w.lesson.misses,
+      cards: w.lesson.cards,
+      xp: w.run.score,
       lives: w.run.lives,
-      fallers: w.fallers.count,
+      card: w.card.phase,
+      options: w.card.card?.options.length ?? 0,
+      correct: w.card.card?.correct ?? -1,
     };
   });
 }
@@ -125,51 +146,44 @@ export function pausePoint(page: Page): Promise<Point> {
   });
 }
 
-/** A spot in the lower playfield, clear of the HUD: where a thumb rests. */
-export async function thumbPoint(page: Page): Promise<Point> {
-  const v = page.viewportSize();
-  if (!v) throw new Error('no viewport');
-  return { x: v.width / 2, y: v.height * 0.7 };
+export async function waitForPhase(page: Page, phase: string, timeout = 10_000): Promise<void> {
+  await expect
+    .poll(async () => (await probe(page))?.card, { timeout, message: `card phase ${phase}` })
+    .toBe(phase);
 }
 
-/** One finger held on the screen: the floating stick. */
-export class Finger {
-  private downAt: Point | null = null;
+/**
+ * The CSS-px centre of option row `i` (docs/art-direction.md → "Reading layout": rows of
+ * 30 px from y 266 with 3 px gaps, in playfield px).
+ */
+export function optionPoint(page: Page, i: number): Promise<Point> {
+  return page.evaluate((row) => {
+    const p = (
+      window as unknown as {
+        __game: { point(x: number, y: number): { cssX: number; cssY: number } };
+      }
+    ).__game.point(120, 266 + row * 33 + 15);
+    return { x: p.cssX, y: p.cssY };
+  }, i);
+}
 
-  private constructor(private readonly cdp: CDPSession) {}
+/** Taps the right option, or a wrong one, of the question on screen. */
+export async function answer(page: Page, right: boolean): Promise<void> {
+  const w = await probe(page);
+  if (!w || w.card !== 'ask') throw new Error('no question on screen');
+  const row = right ? w.correct : (w.correct + 1) % w.options;
+  // A question ignores taps for its first quarter second.
+  await page.waitForTimeout(350);
+  const p = await optionPoint(page, row);
+  await page.touchscreen.tap(p.x, p.y);
+}
 
-  static async on(page: Page): Promise<Finger> {
-    return new Finger(await page.context().newCDPSession(page));
-  }
-
-  get isDown(): boolean {
-    return this.downAt !== null;
-  }
-
-  private send(type: 'touchStart' | 'touchMove' | 'touchEnd', p: Point | null): Promise<unknown> {
-    return this.cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: p ? [{ x: p.x, y: p.y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] : [],
-    });
-  }
-
-  async down(p: Point): Promise<void> {
-    if (this.downAt) await this.up();
-    this.downAt = p;
-    await this.send('touchStart', p);
-  }
-
-  /** Moves to an offset (CSS px) from where the finger landed. */
-  async offset(dx: number, dy: number): Promise<void> {
-    if (!this.downAt) throw new Error('finger is up');
-    await this.send('touchMove', { x: this.downAt.x + dx, y: this.downAt.y + dy });
-  }
-
-  async up(): Promise<void> {
-    if (!this.downAt) return;
-    this.downAt = null;
-    await this.send('touchEnd', null);
-  }
+/** Taps the card: CONTINUE on a teach card or feedback. */
+export async function tapNext(page: Page): Promise<void> {
+  // Feedback ignores taps for its first half second.
+  await page.waitForTimeout(600);
+  const p = await optionPoint(page, 0);
+  await page.touchscreen.tap(p.x, p.y);
 }
 
 export function perfStats(page: Page): Promise<PerfStats> {

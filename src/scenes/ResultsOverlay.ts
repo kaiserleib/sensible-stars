@@ -21,7 +21,11 @@ const LABELS: Readonly<Record<string, string>> = { retry: 'RETRY', menu: 'MENU' 
 const ROW = 26;
 const COUNT_TIME = 0.8;
 
-/** The run is over: the score counts up, then retry or go back to the title. */
+/**
+ * STUB (T30): the scaffold's results. The reading is over: the XP counts up, then retry
+ * or go back. The results ticket shows right out of asked, bonuses, items that moved up
+ * and the constellation, from `summarize()`.
+ */
 export class ResultsOverlay extends MenuScene {
   private data: ResultsData | null = null;
   private boxY = 0;
@@ -52,7 +56,7 @@ export class ResultsOverlay extends MenuScene {
     this.closing = true;
     sfx('ui_confirm');
     if (it.id === 'retry') this.later(() => flow.launch(d.launch));
-    else this.later(() => flow.title());
+    else this.later(() => flow.course());
   }
 
   protected override back(): void {
@@ -69,8 +73,8 @@ export class ResultsOverlay extends MenuScene {
     const y = this.boxY;
     const res = d.result;
     drawPanel(r, 30, y, w - 60, this.boxH, PINK);
-    drawBigText(r, 'GAME OVER', w / 2, y + 11, 2, BANDS_PINK);
-    r.text('SCORE', 48, y + 38, { color: DIM });
+    drawBigText(r, 'RESULTS', w / 2, y + 11, 2, BANDS_PINK);
+    r.text('XP', 48, y + 38, { color: DIM });
     r.text(formatScore(countUp(res.score, this.t, COUNT_TIME)), w - 48, y + 38, {
       align: 'right',
       color: TEXT,
@@ -78,7 +82,7 @@ export class ResultsOverlay extends MenuScene {
     r.text('BEST', 48, y + 52, { color: DIM });
     r.text(formatScore(res.best), w - 48, y + 52, { align: 'right', color: GOLD });
     if (res.newBest && this.t > COUNT_TIME && Math.floor(this.t * 3) % 2 === 0) {
-      r.text('NEW BEST!', w / 2, y + 67, { align: 'center', color: GOLD });
+      r.text('NEW BEST', w / 2, y + 67, { align: 'center', color: GOLD });
     }
     for (const it of this.menu.items) {
       drawButton(r, it, LABELS[it.id] ?? it.id, {

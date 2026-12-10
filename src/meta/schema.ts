@@ -17,8 +17,8 @@ export interface Settings {
   stickRadiusScale: number;
 }
 
-// PLACEHOLDER progress and stats: the save ticket replaces these with the real game's
-// (levels, unlocks, currency). Keep the pattern: plain data, every field normalized.
+// STUB (T05) progress and stats: the save ticket replaces these with the real app's
+// (docs/design.md → "Save data"). Keep the pattern: plain data, every field normalized.
 export interface Progress {
   /** Best score of any run. */
   highScore: number;

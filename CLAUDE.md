@@ -1,6 +1,6 @@
 # Sensible Stars
 
-A mobile-first arcade game, developed in the browser and wrapped for iOS and Android with Capacitor. Built docs first, contracts before features, then self-contained tickets run in dependency waves by parallel subagents.
+A mobile-first astrology lesson app (a real birth-chart calculator, with a spaced-repetition course that teaches you your chart and always lands on sensible advice), developed in the browser and wrapped for iOS and Android with Capacitor. Built docs first, contracts before features, then self-contained tickets run in dependency waves by parallel subagents.
 
 **Read before working:**
 - `docs/design.md`: game design, numbers, content roster
@@ -8,7 +8,9 @@ A mobile-first arcade game, developed in the browser and wrapped for iOS and And
 - `docs/art-direction.md`: pixel art rules, palette, sprite id list
 - `tickets/README.md`: ticket index, dependency waves, rules for every ticket
 
-Code marked `PLACEHOLDER` is the scaffold's demo game. It shows the patterns and keeps the build green; the first build wave replaces it.
+Code marked `STUB` is a wave-0 stand-in: it names the ticket that fills it. Don't build on a stub's behavior; build on the contracts.
+
+This machine has no Node on the default PATH. Prefix commands with `export PATH=/Users/kaiser/actions-runner/externals/node24/bin:$PATH` if `node` is not found.
 
 ## Conventions
 - TypeScript strict. Vite. Vitest. No game framework. Canvas 2D at 240×400 logical px.

@@ -79,6 +79,11 @@ if (import.meta.env.DEV) {
     get world() {
       return currentWorld();
     },
+    /** Playfield px → the CSS px to tap (cards and options are laid out in playfield px). */
+    point: (x: number, y: number) => {
+      const l = display.layout;
+      return { cssX: css(x, l.destX), cssY: css(y + l.playfieldOffsetY, l.destY) };
+    },
     /** CSS-px centre of the HUD's pause button. */
     pause: () => {
       const l = display.layout;
@@ -145,7 +150,8 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 installAudio();
 if (flags.mute) setMuted(true);
 
-// BootScene loads the save, then goes to the title (or straight into a run: `?sandbox`, `?t=`).
+// BootScene loads the save, then goes to the title (or straight into a reading or a
+// screen: `?lesson=`, `?t=`, `?scene=`).
 flow.boot();
 loop.start();
 registerServiceWorker();

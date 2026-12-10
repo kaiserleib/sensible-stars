@@ -1,6 +1,6 @@
 # Sensible Stars
 
-A mobile-first arcade game: pixel art drawn in code, music and sound synthesised at run time, one thumb to play. This repository starts as a scaffold with a tiny placeholder game (catch the stars, dodge the rocks); `docs/design.md` says what it becomes.
+A mobile-first astrology lesson app: a real birth-chart calculator with a course on top that teaches you your chart, the charts of people you add, and the zodiac, and always lands on advice that is good for anyone. Pixel art drawn in code, music and sound synthesised at run time, one thumb to use. `docs/design.md` has the whole design.
 
 ## Run it
 
@@ -24,14 +24,13 @@ Dev pages: `/tools/gallery.html` (palettes, fonts, sprites, fx, menus) and `/too
 
 ## Controls
 
-| | Move | Pause |
-|---|---|---|
-| Touch | Drag anywhere: a stick appears under your thumb | Pause button |
-| Mouse | The player follows the pointer | Esc / P |
-| Keys | Arrows or WASD | Esc / P |
+| | A question | A card or feedback | Pause |
+|---|---|---|---|
+| Touch / mouse | Tap an option | Tap anywhere | Pause button |
+| Keys | 1 to 4 | Space / Enter | Esc / P |
 
 ## Project layout
 
-See `docs/design.md` (the game), `docs/tech-stack.md` (architecture, contracts, dev URL flags and hooks), `docs/art-direction.md` and `docs/mobile.md` (PWA, Capacitor, store release). The tickets that build it are in `tickets/`. The game's name and ids live in `game.config.json`.
+See `docs/design.md` (the app), `docs/tech-stack.md` (architecture, contracts, dev URL flags and hooks), `docs/art-direction.md` and `docs/mobile.md` (PWA, Capacitor, store release). The tickets that build it are in `tickets/`. The app's name and ids live in `game.config.json`.
 
 Pushing to `main` deploys the web build to GitHub Pages.

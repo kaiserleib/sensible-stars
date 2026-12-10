@@ -3,7 +3,10 @@ import { parseFlags } from './flags';
 
 describe('parseFlags', () => {
   it('reads every flag in a dev build', () => {
-    const f = parseFlags('?debug&god&sandbox&seed=abc&t=90&h=480&save=all&mute', true);
+    const f = parseFlags(
+      '?debug&god&sandbox&seed=abc&t=90&h=480&save=all&mute&lesson=u3.cp&scene=pair&day=20801',
+      true,
+    );
     expect(f).toEqual({
       debug: true,
       perf: true,
@@ -11,6 +14,9 @@ describe('parseFlags', () => {
       sandbox: true,
       seed: 'abc',
       t: 90,
+      lesson: 'u3.cp',
+      scene: 'pair',
+      day: 20801,
       h: 480,
       save: 'all',
       mute: true,
@@ -21,6 +27,7 @@ describe('parseFlags', () => {
     const f = parseFlags('', true);
     expect(f.debug || f.perf || f.god || f.sandbox || f.mute).toBe(false);
     expect([f.seed, f.t, f.h, f.save]).toEqual([null, null, null, null]);
+    expect([f.lesson, f.scene, f.day]).toEqual([null, null, null]);
   });
 
   it('?perf measures without the overlay', () => {
@@ -30,7 +37,10 @@ describe('parseFlags', () => {
   });
 
   it('ignores cheats in production but keeps the seed', () => {
-    const f = parseFlags('?debug&god&sandbox&seed=abc&t=90&save=all&mute&perf', false);
+    const f = parseFlags(
+      '?debug&god&sandbox&seed=abc&t=90&save=all&mute&perf&lesson=u1.1&scene=chart&day=3',
+      false,
+    );
     expect(f).toEqual({
       debug: false,
       perf: false,
@@ -38,6 +48,9 @@ describe('parseFlags', () => {
       sandbox: false,
       seed: 'abc',
       t: null,
+      lesson: null,
+      scene: null,
+      day: null,
       h: null,
       save: null,
       mute: false,
@@ -47,6 +60,15 @@ describe('parseFlags', () => {
   it('rejects malformed numbers and unknown save presets', () => {
     const f = parseFlags('?t=soon&h=&save=everything', true);
     expect([f.t, f.h, f.save]).toEqual([null, null, null]);
+  });
+
+  it('reads the reading, the screen and the day', () => {
+    const f = parseFlags('?lesson=p1.2.cp&scene=form&day=20800.7', true);
+    expect(parseFlags('?scene=journal', true).scene).toBe('journal');
+    expect(parseFlags('?scene=page', true).scene).toBe('page');
+    expect([f.lesson, f.scene, f.day]).toEqual(['p1.2.cp', 'form', 20800]);
+    const g = parseFlags('?lesson=&scene=nowhere&day=soon', true);
+    expect([g.lesson, g.scene, g.day]).toEqual([null, null, null]);
   });
 
   it('is frozen', () => {

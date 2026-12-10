@@ -5,13 +5,13 @@ import { WORLD_W } from '../../sim/types';
 import type { DrawLayer, System, World } from '../../sim/world';
 import type { Renderer } from '../renderer';
 import { requestHitstop } from './hitstop';
-import { PK, ParticlePool, RAMP, type RampId } from './particles';
+import { PK, ParticlePool, type RampId } from './particles';
 import { ScorePopups } from './popups';
 import { Shake } from './shake';
 import { Toasts } from './toasts';
 
 export const FX_Z = 70;
-/** Above the playfield and the stick, below the HUD (100): toasts never shake. */
+/** Above the playfield, below the HUD (100): toasts never shake. */
 export const FX_OVERLAY_Z = 95;
 
 let hapticsEnabled = true;
@@ -70,10 +70,7 @@ export class Fx {
     this.clear();
     const ev = w.events;
     this.offs = [
-      // PLACEHOLDER GAME reactions: replace with the real game's.
-      ev.on('fallerCaught', this.onFallerCaught),
-      ev.on('playerHit', this.onPlayerHit),
-      // Generic.
+      // This app's own reactions live in src/game/juice; fx keeps only the generic ones.
       ev.on('scoreChanged', this.onScoreChanged),
       ev.on('shake', this.onShake),
       ev.on('hitstop', this.onHitstop),
@@ -168,18 +165,6 @@ export class Fx {
   }
 
   // Listeners copy what they need off the payload and never keep it.
-
-  private readonly onFallerCaught = (p: GameEvents['fallerCaught']): void => {
-    this.ring(p.x, p.y, RAMP.yellow, 2, 60, 0.25);
-    this.sparks(5, p.x, p.y, -Math.PI / 2, Math.PI, RAMP.yellow, 70);
-    this.haptic('light');
-  };
-
-  private readonly onPlayerHit = (p: GameEvents['playerHit']): void => {
-    this.shards(6, p.x, p.y, RAMP.steel);
-    this.ring(p.x, p.y, RAMP.pink, 3, 90, 0.3);
-    this.hitstop(0.06);
-  };
 
   private readonly onScoreChanged = (p: GameEvents['scoreChanged']): void => {
     if (p.delta > 0) this.popups.spawn(p.x, p.y, p.delta);

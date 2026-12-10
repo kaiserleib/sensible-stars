@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appId: 'com.comedy302.sensiblestars',
   appName: 'Sensible Stars',
   webDir: 'dist',
-  backgroundColor: '#0d0221',
+  backgroundColor: '#080818',
   ios: {
     // The game handles safe areas itself through env(safe-area-inset-*).
     contentInset: 'never',

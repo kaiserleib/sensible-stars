@@ -12,6 +12,8 @@ import {
 } from './schema';
 
 export * from './schema';
+export { dayNumber, noonMs, setDayOverride, today } from './day';
+export { peopleCharts } from './charts';
 export { CORRUPT_BACKUP_KEY, SAVE_DEBOUNCE_MS, SAVE_KEY, SaveStore } from './save';
 export type { SaveStoreOptions } from './save';
 
@@ -86,7 +88,7 @@ export function updateSettings(patch: Partial<Settings>): Readonly<Settings> {
   return store.data.settings;
 }
 
-/** Records a finished run: counts it and keeps the best score. PLACEHOLDER rule set. */
+/** Records a finished run: counts it and keeps the best XP. STUB (T05): the scaffold's rule set. */
 export function recordRun(score: number): RunResult {
   const s = store.data;
   const n = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;

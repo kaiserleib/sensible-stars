@@ -20,12 +20,12 @@ const SIZES = {
 
 /**
  * [name, query, seconds the bot plays before the shot | null for a menu].
- * PLACEHOLDER moments: `t=` jumps to a point in the run ("jump to moment"); the store
- * ticket lists the real game's photogenic ones (`level=`, `t=`, `save=all`).
+ * STUB moments: `lesson=` picks a reading and `t=` starts it that many questions in
+ * ("jump to moment"); the store ticket lists the app's photogenic ones (`scene=` too).
  */
 const SHOTS = [
-  ['1-play', 't=40&god&save=all&seed=shot1', 6],
-  ['2-late', 't=110&god&save=all&seed=shot2', 6],
+  ['1-play', 'lesson=u1.1&t=2&god&save=all&seed=shot1', 3],
+  ['2-late', 'lesson=u1.cp&t=8&god&save=all&seed=shot2', 3],
   ['3-title', 'save=all', null],
 ];
 

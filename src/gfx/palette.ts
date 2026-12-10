@@ -91,6 +91,47 @@ export const CHROME = ramp5('#20244c', '#4a5078', '#9aa6c8', '#ccd4ec', '#f0f4ff
 /** Dull, unlit metal. */
 export const STEEL = ramp5('#18182c', '#343850', '#585e78', '#8088a0', '#b0b8c8');
 
+// --- Sensible Stars (docs/art-direction.md → Palette) ---
+/** The sky, window bodies, the wheel's disc. */
+export const NIGHT = ramp5('#080818', '#101030', '#181848', '#283070', '#4050a0');
+/** Panels, buttons, Vesper's cardigan. */
+export const PLUM = ramp5('#180820', '#301040', '#502060', '#783890', '#a868c0');
+/** Earned things, the right answer, candle flames, focus rings. */
+export const GOLD = ramp5('#402808', '#805018', '#d09030', '#f0c860', '#fff0b0');
+/** Cards, text on dark, Vesper's mug. */
+export const PAPER = ramp5('#383028', '#807060', '#d0c0a0', '#e8e0c8', '#f8f8e8');
+/** Water, links, the progress bar, easy aspects. */
+export const TEAL = ramp5('#082828', '#104848', '#208080', '#50b0a8', '#a0e0d8');
+/** Fire, hearts, hard aspects. Never an error color. */
+export const ROSE = ramp5('#301020', '#602040', '#b04870', '#e080a0', '#f8c0d0');
+/** Vesper's wings and body, earth. */
+export const MOTH = ramp5('#183020', '#306040', '#70a878', '#a8d8a0', '#e0f8d0');
+/** Dimmed and disabled things, wrong answers, air. */
+export const DUSK = ramp5('#101018', '#282838', '#484860', '#787898', '#a8a8c8');
+
+/** One ramp per element. */
+export const ELEMENT_RAMPS = { fire: ROSE, earth: MOTH, air: DUSK, water: TEAL } as const;
+
+/** A person's color by slot (0 = the player). */
+export const SLOT_TINTS: readonly string[] = [
+  GOLD.light,
+  TEAL.light,
+  ROSE.light,
+  MOTH.light,
+  PLUM.hot,
+  DUSK.hot,
+];
+
+/** A glyph's tint by strength, 0 (new) to 5 (mastered). */
+export const STRENGTH_TINTS: readonly string[] = [
+  DUSK.base,
+  DUSK.light,
+  PAPER.base,
+  PAPER.light,
+  GOLD.base,
+  GOLD.light,
+];
+
 /** Background darks. Backgrounds stay under ~35% brightness so sprites pop. */
 export const VOID = ramp({
   void: '#0d0221',
@@ -149,5 +190,13 @@ export const RAMPS: Readonly<Record<string, Ramp>> = {
   VOID,
   HUES,
   UI,
+  NIGHT,
+  PLUM,
+  GOLD,
+  PAPER,
+  TEAL,
+  ROSE,
+  MOTH,
+  DUSK,
   MISC: { OUTLINE, WHITE, BLACK },
 };

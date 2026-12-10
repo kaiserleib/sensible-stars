@@ -3,8 +3,8 @@ import { createDefaultSave, type SaveData } from '../meta';
 
 /**
  * Crafted saves for `?save=`: `fresh` is a new player, `all` is a player who has seen
- * everything. PLACEHOLDER: the real game fills `all` with every unlock, so store
- * screenshots and ad capture can reach any screen.
+ * everything. STUB (T34): the integration ticket fills `all` (two people, everything passed, a
+ * mixed memory) and adds `mid`, so store screenshots and ad capture can reach any screen.
  */
 export function debugSave(id: DebugSaveId): SaveData {
   const s = createDefaultSave();

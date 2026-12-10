@@ -1,15 +1,31 @@
-import { flags } from '../debug/flags';
+import { flags, type DebugSceneId } from '../debug/flags';
 import type { Scene } from '../engine/scene';
+import { NIGHT } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { loadSave, useMemorySave } from '../meta';
+import { loadSave, setDayOverride, useMemorySave } from '../meta';
 import { platform } from '../platform';
 import { debugSave, GAME_TITLE } from '../ui';
 import { flow } from './flow';
 
+/** `?scene=`: straight to a screen. Person screens open on the first person added (id 1). */
+const DEV_SCENES: Readonly<Record<DebugSceneId, () => void>> = {
+  chart: () => flow.chart(),
+  people: () => flow.people(),
+  pair: () => flow.pair(1),
+  tonight: () => flow.tonight(),
+  course: () => flow.course(),
+  stats: () => flow.stats(),
+  about: () => flow.about(),
+  onboarding: () => flow.onboarding(),
+  form: () => flow.birthForm(),
+  journal: () => flow.journal(),
+  page: () => flow.page(),
+};
+
 /**
- * Loads the save, then hands over to the title screen, or straight into a run with
- * `?sandbox` or `?t=` (which the feature tickets' test keys, store screenshots and
- * ad capture rely on).
+ * Loads the save, then hands over to the title screen, or straight into a reading with
+ * `?lesson=`, `?t=` or `?sandbox`, or to a screen with `?scene=` (which store
+ * screenshots, ad capture and e2e rely on).
  */
 export class BootScene implements Scene {
   private ready = false;
@@ -24,7 +40,10 @@ export class BootScene implements Scene {
     void platform.orientation.lockPortrait();
     try {
       // Crafted saves live in memory so they never overwrite the real one.
-      if (flags.save) useMemorySave(debugSave(flags.save));
+      // `?lesson=` alone plays on the save that has everything open.
+      const save = flags.save ?? (flags.lesson !== null ? 'all' : null);
+      if (save) useMemorySave(debugSave(save));
+      if (flags.day !== null) setDayOverride(flags.day);
       await loadSave();
     } catch (e) {
       console.error('Save failed to load; continuing with defaults', e);
@@ -36,12 +55,14 @@ export class BootScene implements Scene {
   // Switch on an update rather than inside the promise, so replace() isn't re-entered.
   update(): void {
     if (!this.ready) return;
-    if (flags.sandbox || flags.t !== null) flow.launch({ startT: flags.t ?? 0 });
+    if (flags.sandbox || flags.t !== null || flags.lesson !== null) {
+      flow.launch({ lessonId: flags.lesson ?? undefined, startT: flags.t ?? 0 });
+    } else if (flags.scene !== null) DEV_SCENES[flags.scene]();
     else flow.title();
   }
 
   render(r: Renderer): void {
-    r.ctx.fillStyle = '#000';
+    r.ctx.fillStyle = NIGHT.outline;
     r.ctx.fillRect(0, 0, r.width, r.height);
     const oy = r.offsetY;
     r.offsetY = 0;

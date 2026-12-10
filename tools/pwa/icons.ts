@@ -1,7 +1,7 @@
 // App icons composed from the game's own sprites and palette, so the PWA carries no
 // hand-made image files. Pure: returns RGBA buffers.
-import '../../src/art/placeholder.sprites';
-import { VOID, WHITE } from '../../src/gfx/palette';
+import '../../src/art';
+import { DUSK, GOLD, NIGHT, PAPER } from '../../src/gfx/palette';
 import { getSpriteEntry, parseHex, type PixelBuffer } from '../../src/gfx/sprite';
 
 export type IconStyle =
@@ -12,7 +12,7 @@ export type IconStyle =
 
 // The unquantized background color, so the icon's edge matches the manifest's theme and
 // background color (game.config.json → themeColor, index.html, capacitor.config.ts).
-export const ICON_BG = '#0d0221';
+export const ICON_BG = '#080818';
 
 /** The scene is drawn on a 64×64 "art pixel" grid; maskable icons add a margin around it. */
 const ART = 64;
@@ -51,17 +51,17 @@ function blit(dst: PixelBuffer, src: PixelBuffer, ox: number, oy: number, k = 1)
   }
 }
 
-// PLACEHOLDER icon scene: the placeholder game's sprites on a starry backdrop. The
-// art ticket redraws `renderScene` from the real game's sprites; everything below
-// it (scaling, maskable margin, native assets) stays.
+// STUB (T35) icon scene: stars and a gold ring. The deploy ticket composes the real icon
+// from the app's sprites (docs/art-direction.md → "App icon"); everything below
+// `renderScene` (scaling, maskable margin, native assets) stays.
 const STARS: readonly (readonly [number, number, string])[] = [
-  [6, 9, VOID.haze],
-  [51, 5, WHITE],
-  [58, 27, VOID.grid],
-  [4, 38, VOID.grid],
-  [29, 14, VOID.haze],
-  [12, 56, WHITE],
-  [55, 52, VOID.haze],
+  [6, 9, DUSK.light],
+  [51, 5, PAPER.hot],
+  [58, 27, NIGHT.hot],
+  [4, 38, NIGHT.hot],
+  [29, 14, DUSK.light],
+  [12, 56, PAPER.hot],
+  [55, 52, DUSK.light],
 ];
 
 /** The 64×64 scene (plus `margin` art pixels of backdrop on every side) at 1 px per art pixel. */
@@ -73,11 +73,28 @@ export function renderScene(margin = 0): PixelBuffer {
   // Stars spread into the margin too, so a maskable icon has no bare ring.
   for (const [x, y, color] of STARS) {
     put(img, margin + x, margin + y, rgb(color));
-    if (margin > 0) put(img, (x * 5) % size, (y * 7) % margin, rgb(VOID.grid));
+    if (margin > 0) put(img, (x * 5) % size, (y * 7) % margin, rgb(NIGHT.hot));
   }
-  blit(img, spritePixels('ph_star'), margin + 8, margin + 6, 2);
-  blit(img, spritePixels('ph_rock'), margin + 36, margin + 10, 2);
-  blit(img, spritePixels('ph_player'), margin + 14, margin + 26, 3);
+  // The wheel's rim: a 2 px gold ring, with a tick at each quarter.
+  const c = margin + ART / 2;
+  const ring = rgb(GOLD.light);
+  for (let y = -24; y <= 24; y++) {
+    for (let x = -24; x <= 24; x++) {
+      const d = Math.sqrt(x * x + y * y);
+      if (d >= 20.5 && d < 22.5) put(img, c + x, c + y, ring);
+    }
+  }
+  for (let i = 15; i < 20; i++) {
+    for (const [dx, dy] of [
+      [i, 0],
+      [-i, 0],
+      [0, i],
+      [0, -i],
+    ] as const) {
+      put(img, c + dx, c + dy, rgb(GOLD.base));
+    }
+  }
+  blit(img, spritePixels('icon_pause'), c - 3, c - 3, 1);
   return img;
 }
 

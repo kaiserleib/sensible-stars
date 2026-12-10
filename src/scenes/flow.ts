@@ -1,18 +1,45 @@
 // Scene routing. Scenes call these instead of importing each other, and main.ts hands
 // over the SceneManager once at boot.
-import type { SceneManager } from '../engine/scene';
+import type { Scene, SceneManager } from '../engine/scene';
 import type { RunResult } from '../meta';
+import { AboutScene } from './AboutScene';
+import { BirthFormScene } from './BirthFormScene';
 import { BootScene } from './BootScene';
+import { ChartScene } from './ChartScene';
+import { CourseScene } from './CourseScene';
 import { GameScene, type GameSceneData } from './GameScene';
+import { JournalScene } from './JournalScene';
+import { OnboardingScene } from './OnboardingScene';
+import { PageScene } from './PageScene';
+import { PairScene } from './PairScene';
 import { PauseOverlay } from './PauseOverlay';
+import { PeopleScene } from './PeopleScene';
 import { ResultsOverlay } from './ResultsOverlay';
 import { SettingsOverlay } from './SettingsOverlay';
+import { StatsScene } from './StatsScene';
 import { TitleScene } from './TitleScene';
+import { TonightScene } from './TonightScene';
 
 export interface ResultsData {
   /** What RETRY relaunches. */
   launch: GameSceneData;
   result: RunResult;
+}
+
+/** What the birth form is for. */
+export interface BirthFormData {
+  /** The person being edited; omitted to add someone new. 0 is the player. */
+  personId?: number;
+  /** Part of onboarding: goes on to the cast instead of back to People. */
+  onboarding?: boolean;
+}
+
+/** What the journal's page screen is opened with. */
+export interface PageData {
+  /** The day number of the page; default today. */
+  day?: number;
+  /** Where to go when the page is finished or left; default the Journal screen. */
+  onDone?: () => void;
 }
 
 let sm: SceneManager | null = null;
@@ -29,8 +56,26 @@ function scenes(): SceneManager {
 export const flow = {
   boot: (): void => scenes().replace(new BootScene()),
   title: (): void => scenes().replace(new TitleScene()),
-  /** A fresh run. `data.startT` is the "jump to moment" hook. */
+  /** The course path: where a reading is started and where it returns to. */
+  course: (): void => scenes().replace(new CourseScene()),
+  /** A fresh reading. `data.startT` is the "jump to moment" hook. */
   launch: (data: GameSceneData = {}): void => scenes().replace(new GameScene(), data),
+  /** A person's chart; the player's by default. */
+  chart: (personId = 0): void => scenes().replace(new ChartScene(), personId),
+  people: (): void => scenes().replace(new PeopleScene()),
+  /** The two of you: the player and `personId`. */
+  pair: (personId: number): void => scenes().replace(new PairScene(), personId),
+  tonight: (): void => scenes().replace(new TonightScene()),
+  stats: (): void => scenes().replace(new StatsScene()),
+  about: (): void => scenes().replace(new AboutScene()),
+  onboarding: (): void => scenes().replace(new OnboardingScene()),
+  birthForm: (data: BirthFormData = {}): void => scenes().replace(new BirthFormScene(), data),
+  journal: (): void => scenes().replace(new JournalScene()),
+  /** Writing or editing one night's page. */
+  page: (day?: number, onDone?: () => void): void =>
+    scenes().replace(new PageScene(), { day, onDone } satisfies PageData),
+  /** The scene on top of the stack. */
+  top: (): Scene | undefined => scenes().top,
   /** Overlays push over the current scene, which keeps rendering underneath, frozen. */
   pause: (game: GameScene): void => scenes().push(new PauseOverlay(), game),
   settings: (): void => scenes().push(new SettingsOverlay()),

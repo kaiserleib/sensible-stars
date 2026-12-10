@@ -1,127 +1,97 @@
-// Bots for the headless harness. Each writes `world.input` once per tick, the same
-// Intent the real game's input system fills. This file also loads in the browser
-// (tools/ads/capture.mjs imports it to fly the game), so it must stay free of
-// Node and Vitest imports. Keep the exported shape: `Bot`, `idleBot`, `godBot`, `SKILLS`.
+// Bots for the headless harness. Each writes `world.input.choice` once per tick, the same
+// Intent GameScene fills. This file also loads in the browser (tools/autopilot.mjs imports
+// it to play the app for screenshots and ad capture), so it must stay free of Node and
+// Vitest imports. Keep the exported shape: `Bot`, `idleBot`, `quizBot`, `godBot`, `SKILLS`.
 //
-// PLACEHOLDER GAME logic inside `dodger`: the integration ticket rewrites the
-// decisions for the real game and keeps the interface.
-import { PLACEHOLDER } from '../../src/content/placeholder';
+// A bot reads `world.card` and nothing else: it knows the right answer because the card
+// carries it, and gets it wrong on purpose as often as its skill says. The integration
+// ticket adds a learner that remembers.
 import { createRng, type Rng } from '../../src/engine/rng';
-import { WORLD_H, WORLD_W, type Faller } from '../../src/sim/types';
+import type { Choice } from '../../src/sim/types';
 import type { World } from '../../src/sim/world';
 
 export interface Bot {
   readonly name: string;
-  /** The player can't be hurt (`world.god`) for the whole run. */
+  /** Misses don't count (`world.god`) for the whole run. */
   readonly god: boolean;
   /** Called once per run, after the world is built. Bots seed their own rng from the run seed. */
   start(w: World): void;
-  /** Called every tick before the systems run. */
+  /** Called every tick, before the systems run. */
   decide(w: World): void;
 }
 
-/** Never moves: proves nothing crashes with no input. */
+/** Never presses anything: proves nothing crashes with no input. */
 export function idleBot(): Bot {
   return {
     name: 'idle',
     god: false,
     start() {},
     decide(w) {
-      w.input.x = 0;
-      w.input.y = 0;
-      w.input.targetX = null;
-      w.input.targetY = null;
+      w.input.choice = null;
     },
   };
 }
 
-/** Human-ish skill knobs, so balance runs get hit like a person would. */
-export interface BotSkill {
-  name: string;
-  /** Ticks between decisions (human reaction granularity). */
-  reactTicks: number;
-  /** Seconds of look-ahead when projecting threats. */
-  lookahead: number;
-  /** Extra clearance kept from threats, px. */
-  margin: number;
-  /** Aim error, px, applied to where it thinks a target is. */
-  aimNoise: number;
-}
-
-export const SKILLS = {
-  novice: { name: 'novice', reactTicks: 14, lookahead: 0.3, margin: 0, aimNoise: 24 },
-  typical: { name: 'typical', reactTicks: 10, lookahead: 0.45, margin: 3, aimNoise: 10 },
-  expert: { name: 'expert', reactTicks: 4, lookahead: 0.7, margin: 6, aimNoise: 2 },
-} as const satisfies Record<string, BotSkill>;
+/** The chance of answering a question right. */
+export const SKILLS = { novice: 0.6, typical: 0.85, expert: 0.97 } as const;
 
 export type SkillId = keyof typeof SKILLS;
 
-/** Plays for real: chases the good fallers, sidesteps the bad ones. */
-export function dodgerBot(skill: BotSkill = SKILLS.typical): Bot {
-  return dodger(skill.name, false, skill);
-}
+const OPTS: readonly Choice[] = ['opt0', 'opt1', 'opt2', 'opt3'];
 
-/** The same player but unhurtable: for filming, screenshots and "does the run hold up" tests. */
-export function godBot(skill: BotSkill = SKILLS.expert): Bot {
-  return dodger(`god-${skill.name}`, true, skill);
-}
-
-function dodger(name: string, god: boolean, skill: BotSkill): Bot {
+function player(name: string, god: boolean, pRight: number, reactTicks: number): Bot {
   let rng: Rng = createRng('bot');
+  let seen: unknown = null;
   let wait = 0;
-  let goalX = WORLD_W / 2;
-  const homeY = WORLD_H - PLACEHOLDER.player.startFromBottom;
+  let answer: Choice = 'next';
   return {
     name,
     god,
     start(w) {
       // Its own stream: a bot must never draw from world.rng.
       rng = createRng(`${w.run.seed}#bot-${name}`);
+      seen = null;
       wait = 0;
-      goalX = w.player.x;
       w.god = god;
     },
     decide(w) {
-      const p = w.player;
-      if (--wait <= 0) {
-        wait = skill.reactTicks;
-        goalX = pickGoal(w, skill, rng);
+      w.input.choice = null;
+      const c = w.card;
+      const card = c.card;
+      if (!card || c.phase === 'idle') {
+        seen = null;
+        return;
       }
-      const dx = goalX - p.x;
-      const dy = homeY - p.y;
-      w.input.targetX = null;
-      w.input.targetY = null;
-      w.input.x = Math.abs(dx) < 2 ? 0 : Math.sign(dx);
-      w.input.y = Math.abs(dy) < 2 ? 0 : Math.sign(dy);
+      // A new card, or the same card in a new phase: look at it for a moment, decide once.
+      const key = `${w.lesson.cards}|${c.phase}`;
+      if (key !== seen) {
+        seen = key;
+        wait = reactTicks;
+        answer = 'next';
+        if (c.phase === 'ask') {
+          let pick = card.correct;
+          if (!rng.chance(pRight) && card.options.length > 1) {
+            pick = (card.correct + rng.int(1, card.options.length - 1)) % card.options.length;
+          }
+          answer = OPTS[pick] ?? 'opt0';
+        }
+      }
+      // Then press until the card takes it (it ignores presses during its lock).
+      if (--wait <= 0) w.input.choice = answer;
     },
   };
 }
 
-/** The x to stand at: under the lowest reachable good faller, shifted off any bad one about to land. */
-function pickGoal(w: World, skill: BotSkill, rng: Rng): number {
-  const p = w.player;
-  let goal = p.x;
-  let best = -Infinity;
-  for (let i = 0; i < w.fallers.count; i++) {
-    const f = w.fallers.items[i] as Faller;
-    if (!f.active || f.kind !== 'good' || f.y > p.y) continue;
-    // Reachable if the player can cover the sideways gap before it arrives.
-    const eta = (p.y - f.y) / Math.max(1, f.vy);
-    if (Math.abs(f.x - p.x) > eta * PLACEHOLDER.player.speed + p.r) continue;
-    if (f.y > best) {
-      best = f.y;
-      goal = f.x + rng.range(-skill.aimNoise, skill.aimNoise);
-    }
-  }
-  for (let i = 0; i < w.fallers.count; i++) {
-    const f = w.fallers.items[i] as Faller;
-    if (!f.active || f.kind !== 'bad' || f.y > p.y + p.r) continue;
-    const eta = (p.y - f.y) / Math.max(1, f.vy);
-    const clear = f.r + p.r + skill.margin;
-    if (eta > skill.lookahead || Math.abs(f.x - goal) > clear) continue;
-    // Step to whichever side has more room.
-    goal = f.x + (f.x < WORLD_W / 2 ? clear + 2 : -clear - 2);
-  }
-  const m = PLACEHOLDER.player.margin;
-  return goal < m ? m : goal > WORLD_W - m ? WORLD_W - m : goal;
+/**
+ * Answers right with probability `SKILLS[skill]` (or the number given), and presses
+ * `next` on teach cards and feedback. `reactTicks`: how long it looks at each card first.
+ */
+export function quizBot(skill: SkillId | number = 'typical', reactTicks = 12): Bot {
+  const p = typeof skill === 'number' ? skill : SKILLS[skill];
+  return player(typeof skill === 'number' ? `quiz-${skill}` : skill, false, p, reactTicks);
+}
+
+/** Always right, and misses wouldn't count anyway: for filming, screenshots and "does the run hold up" tests. */
+export function godBot(reactTicks = 24): Bot {
+  return player('god', true, 1, reactTicks);
 }

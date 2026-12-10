@@ -5,19 +5,22 @@
 
 /**
  * Hands `world.input` to a god bot and returns nothing; `window.__ad` then holds
- * `{ world(), pin, log }`. `pin = {x, y}` holds the player at a spot instead of
- * where the bot would go; `log` collects the `events` named, with the frame they fired on.
+ * `{ world(), pin, log }`. `log` collects the `events` named, with the frame they fired
+ * on. `pin` is the scaffold's stick hook: nothing reads it in this app.
+ *
+ * GameScene calls `input.writeIntent(world.input)` once a tick, after it has written the
+ * player's own press, so replacing that method is how a bot takes over.
  */
-export async function installBot({ skill = 'expert', events = [] } = {}) {
-  const [{ godBot, SKILLS }, { input }] = await Promise.all([
+export async function installBot({ events = [] } = {}) {
+  const [{ godBot }, { input }] = await Promise.all([
     import('/tests/sim/bots.ts'),
     import('/src/input/index.ts'),
   ]);
-  const bot = godBot(SKILLS[skill] ?? SKILLS.expert);
+  const bot = godBot();
   const world = () => window.__game.world;
   let started = null;
   const ad = (window.__ad = { world, pin: null, log: [] });
-  input.writeIntent = (out) => {
+  input.writeIntent = () => {
     const w = world();
     if (!w) return;
     if (started !== w) {
@@ -25,11 +28,6 @@ export async function installBot({ skill = 'expert', events = [] } = {}) {
       started = w;
     }
     bot.decide(w);
-    if (ad.pin) {
-      out.targetX = ad.pin.x;
-      out.targetY = ad.pin.y;
-      out.x = out.y = 0;
-    }
   };
   for (const ev of events) {
     world().events.on(ev, () =>

@@ -1,19 +1,21 @@
 import { expect, test } from '@playwright/test';
 import {
+  answer,
   collectErrors,
-  Finger,
   pausePoint,
   probe,
   tapItem,
-  thumbPoint,
+  tapNext,
+  waitForPhase,
   waitForScene,
   type WorldProbe,
 } from './helpers';
 
-// Title → PLAY → a few seconds on the floating stick → pause and resume → the run
-// ends → results, all by touch. `?mute` keeps it silent, `?save=fresh` keeps it off
-// the stored save, `?seed=` makes every run the same game.
-// PLACEHOLDER expectations: the e2e ticket rewrites the middle for the real game.
+// Title → THE COURSE → a reading → an answer → pause and resume → the reading ends →
+// results, all by touch. `?mute` keeps it silent, `?save=fresh` keeps it off the stored
+// save, `?seed=` makes every run ask the same questions.
+// STUB expectations (wave 0: the stub course lists two readings, the stub director only
+// asks questions): the e2e ticket rewrites the middle for the real app.
 const URL = '/?mute&save=fresh&seed=e2e';
 
 test('boots to the title without errors', async ({ page }) => {
@@ -23,31 +25,26 @@ test('boots to the title without errors', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('title to play: stick, pause and resume', async ({ page }) => {
+test('title to the course to a reading: answer, pause and resume', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(URL);
-  await tapItem(page, 'TitleScene', 'play');
+  await tapItem(page, 'TitleScene', 'course');
+  await tapItem(page, 'CourseScene', 'u1.1');
   await waitForScene(page, 'GameScene');
 
+  await waitForPhase(page, 'ask');
   const start = (await probe(page)) as WorldProbe;
   expect(start.phase).toBe('play');
-  expect(start.lives).toBe(3);
+  expect(start.lesson).toBe('u1.1');
+  expect(start.asked).toBe(0);
 
-  // Left, then right, on the floating stick.
-  const finger = await Finger.on(page);
-  await finger.down(await thumbPoint(page));
-  let minX = Infinity;
-  let maxX = -Infinity;
-  for (let i = 0; i < 30; i++) {
-    await finger.offset(i < 15 ? -60 : 60, 0);
-    await page.waitForTimeout(100);
-    const w = (await probe(page)) as WorldProbe;
-    minX = Math.min(minX, w.playerX);
-    maxX = Math.max(maxX, w.playerX);
-  }
-  await finger.up();
-  expect(maxX - minX, 'player travel').toBeGreaterThan(60);
-  expect(((await probe(page)) as WorldProbe).fallers, 'things are falling').toBeGreaterThan(0);
+  // The right option, by touch: feedback, XP, one question answered.
+  await answer(page, true);
+  await waitForPhase(page, 'feedback');
+  const graded = (await probe(page)) as WorldProbe;
+  expect(graded.asked).toBe(1);
+  expect(graded.right).toBe(1);
+  expect(graded.xp).toBeGreaterThan(0);
 
   // Pause from the HUD button: the sim stops. Resume: it runs again.
   const pause = await pausePoint(page);
@@ -56,29 +53,53 @@ test('title to play: stick, pause and resume', async ({ page }) => {
   const frozen = (await probe(page)) as WorldProbe;
   await page.waitForTimeout(400);
   expect(((await probe(page)) as WorldProbe).tick).toBe(frozen.tick);
+  expect(((await probe(page)) as WorldProbe).card).toBe('feedback');
   await tapItem(page, 'PauseOverlay', 'resume');
   await waitForScene(page, 'GameScene');
   await expect
     .poll(async () => ((await probe(page)) as WorldProbe).tick, { timeout: 5000 })
     .toBeGreaterThan(frozen.tick + 10);
 
+  // On from the feedback: the next question arrives.
+  await tapNext(page);
+  await waitForPhase(page, 'ask');
+  expect(((await probe(page)) as WorldProbe).cards).toBe(2);
+
   expect(errors).toEqual([]);
 });
 
-test('?t= jumps into the run; losing every life shows results, and RETRY starts over', async ({
+test('?lesson= and ?t= jump into a reading; finishing shows results, and RETRY starts over', async ({
   page,
 }) => {
   const errors = collectErrors(page);
-  // Two minutes in, the sky is full: an idle player is out of lives within half a minute.
-  await page.goto(`${URL}&t=120`);
+  await page.goto(`${URL}&lesson=u1.cp&t=11`);
   await waitForScene(page, 'GameScene');
-  expect(((await probe(page)) as WorldProbe).time).toBeGreaterThanOrEqual(120);
-  await waitForScene(page, 'ResultsOverlay', 45_000);
-  expect(((await probe(page)) as WorldProbe).lives).toBe(0);
+  const w = (await probe(page)) as WorldProbe;
+  expect(w.lesson).toBe('u1.cp');
+  expect(w.asked).toBe(11);
+  expect(w.lives).toBe(3);
+
+  // The last question, wrong: a miss, but not the third, so the Checkpoint still ends.
+  await waitForPhase(page, 'ask');
+  await answer(page, false);
+  await waitForPhase(page, 'feedback');
+  expect(((await probe(page)) as WorldProbe).lives).toBe(2);
+  await tapNext(page);
+  await waitForScene(page, 'ResultsOverlay', 15_000);
+  expect(((await probe(page)) as WorldProbe).phase).toBe('over');
+
   await tapItem(page, 'ResultsOverlay', 'retry');
   await waitForScene(page, 'GameScene');
   const again = (await probe(page)) as WorldProbe;
-  expect(again.lives).toBe(3);
-  expect(again.time).toBeLessThan(10);
+  expect(again.lesson).toBe('u1.cp');
+  expect(again.asked).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('?scene= boots to a screen, and BACK leaves it', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?mute&save=fresh&scene=chart');
+  await tapItem(page, 'ChartScene', 'back');
+  await waitForScene(page, 'TitleScene');
   expect(errors).toEqual([]);
 });

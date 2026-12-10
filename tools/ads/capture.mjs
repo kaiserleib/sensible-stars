@@ -176,7 +176,7 @@ const page = await ctx.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
 await page.addInitScript(virtualClock, { seconds: BOOT_S + pre + clip.len + 2 });
 const seed = clip.seed ?? 'ad';
-const run = clip.song || clip.scene ? '&mute' : `&god&t=${clip.t}`;
+const run = clip.song || clip.scene ? '&mute' : `&god&lesson=${clip.lesson ?? 'u1.1'}&t=${clip.t}`;
 await page.goto(`${BASE}/?save=all&seed=${seed}${run}`);
 const step = (n, grab = false) => page.evaluate(([k, g]) => window.__step(k, g), [n, grab]);
 const scene = () => page.evaluate(() => window.__scene?.name?.() ?? '');
@@ -240,7 +240,7 @@ await step(2);
 await page.keyboard.press('Shift');
 await step(2);
 await page.evaluate(muteMusic);
-await page.evaluate(installBot, { skill: clip.skill ?? 'expert', events: LOG_EVENTS });
+await page.evaluate(installBot, { events: LOG_EVENTS });
 
 const total = Math.round((pre + clip.len) * FPS);
 const first = Math.round(pre * FPS);

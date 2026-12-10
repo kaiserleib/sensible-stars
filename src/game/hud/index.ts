@@ -1,5 +1,9 @@
+// STUB (T28): the scaffold's HUD, adapted: a progress bar fed by `lessonProgress`, hearts
+// standing in for the candles, and the pause button. The HUD ticket draws the real row
+// (docs/art-direction.md → "UI"). `hudLayout` and `hudPauseHit` are the contract.
+
 import type { Layout } from '../../engine/display';
-import { mix, UI, VOID } from '../../gfx/palette';
+import { NIGHT, PLUM, TEAL, UI } from '../../gfx/palette';
 import type { Renderer } from '../../gfx/renderer';
 import { WORLD_W } from '../../sim/types';
 import type { World } from '../../sim/world';
@@ -17,8 +21,18 @@ export { computeHudLayout, type HudLayout, type HudViewport } from './layout';
 
 const SCORE_DIGITS = 6;
 const LIFE_STEP = 8;
-const BAND_COLOR = mix(VOID.indigo, VOID.void, 0.6);
-const SCORE_TEXT = { color: UI.text } as const;
+const BAR_W = 120;
+const BAR_H = 5;
+const BAND_COLOR = NIGHT.outline;
+const SCORE_TEXT = { color: UI.text, align: 'right' } as const;
+
+interface Progress {
+  done: number;
+  total: number;
+}
+
+// Per world: tests and tools build many.
+const progress = new WeakMap<World, Progress>();
 
 /** Formats numbers into strings only when they change, so steady frames don't allocate. */
 export class NumberText {
@@ -61,7 +75,7 @@ export function hudLayout(): HudLayout {
 
 function drawBand(r: Renderer, b: Rect, edgeY: number): void {
   r.rect(b.x, b.y, b.w, b.h, BAND_COLOR);
-  r.rect(b.x, edgeY, b.w, 1, VOID.grid);
+  r.rect(b.x, edgeY, b.w, 1, PLUM.dark);
 }
 
 function draw(w: World, r: Renderer): void {
@@ -82,10 +96,19 @@ function draw(w: World, r: Renderer): void {
   if (l.topBand) drawBand(r, l.topBandRect, l.pfTop - 1);
   if (l.bottomBand) drawBand(r, l.bottomBandRect, l.pfBottom);
 
-  r.text(score.get(w.run.score), l.left, l.topRowY, SCORE_TEXT);
-  // Lives sit left of the pause button, filling toward the centre.
+  const p = progress.get(w);
+  r.rect(l.left, l.topRowY + 2, BAR_W, BAR_H, NIGHT.dark);
+  if (p && p.total > 0) {
+    const fill = Math.round((BAR_W * Math.min(p.done, p.total)) / p.total);
+    r.rect(l.left, l.topRowY + 2, fill, BAR_H, TEAL.base);
+  }
+  // Misses left sit left of the pause button, filling toward the centre.
   const lx = l.pauseIcon.x - 10;
-  for (let i = 0; i < w.run.lives; i++) r.sprite('icon_life', lx - i * LIFE_STEP, l.topRowY + 4);
+  if (w.lesson.spec.strikes > 0) {
+    for (let i = 0; i < w.run.lives; i++) r.sprite('icon_life', lx - i * LIFE_STEP, l.topRowY + 4);
+  } else {
+    r.text(score.get(w.run.score), lx + 4, l.topRowY, SCORE_TEXT);
+  }
   r.sprite('icon_pause', l.pauseIcon.x + 4, l.pauseIcon.y + 4);
 
   r.offsetY = oy;
@@ -96,5 +119,13 @@ function draw(w: World, r: Renderer): void {
 /** Presentation only: reads the world, never writes it. */
 export const hudModule: GameModule = {
   name: 'hud',
+  init(w) {
+    const p: Progress = { done: w.lesson.asked, total: w.lesson.spec.questions };
+    progress.set(w, p);
+    w.events.on('lessonProgress', (e) => {
+      p.done = e.done;
+      p.total = e.total;
+    });
+  },
   layers: [{ name: 'hud', z: 100, draw }],
 };

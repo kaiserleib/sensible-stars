@@ -18,12 +18,12 @@ const FPS = 60;
 const W = 240;
 const H = 427;
 
-// PLACEHOLDER cut lists: the ad ticket replaces them. The bed's bpm is its song's.
+// STUB cut lists: the ad ticket replaces them. The bed's bpm is its song's.
 const BED = { clip: 'bed', bpm: 120 };
 const BEAT = (60 / BED.bpm) * FPS;
 
 /** [clip, first frame, beats, caption?]. Frames are capture.mjs frame numbers (see each log.json). */
-const LATE_RUSH = ['late', 60, 8, 'CATCH THE STARS'];
+const LATE_RUSH = ['late', 60, 8, 'LEARN YOUR CHART'];
 const EARLY = ['early', 120, 8, 'ONE THUMB'];
 const END = 'end';
 const title = (beats) => ['title', 0, beats, END];

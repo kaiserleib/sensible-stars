@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createRng } from '../../engine/rng';
 import { createGame, createHeadlessGame, type Game } from '../../game/game';
 import { MODULES, SIM_MODULES } from '../../game/modules';
-import { startRun } from '../../game/placeholder';
+import { startRun } from '../../game/lesson';
 import { platform, setPlatform, type HapticKind } from '../../platform';
 import { WORLD_H } from '../../sim/types';
 import { createWorld, type World } from '../../sim/world';
@@ -206,22 +206,14 @@ describe('ScorePopups', () => {
 });
 
 describe('Fx reactions', () => {
-  it('fallerCaught: a ring, sparks and a light haptic', () => {
-    const log: string[] = [];
-    const { w, fx } = setup(log);
-    w.events.emit('fallerCaught', { kind: 'good', x: 100, y: 200 });
+  it('ring, sparks and shards put particles in the pool', () => {
+    const { fx } = setup();
+    fx.ring(100, 200, RAMP.yellow, 2, 60, 0.25);
+    fx.sparks(5, 100, 200, -Math.PI / 2, Math.PI, RAMP.yellow, 70);
+    fx.shards(6, 100, 300, RAMP.steel);
     expect(countKind(fx.particles, PK.ring)).toBe(1);
     expect(countKind(fx.particles, PK.spark)).toBe(5);
-    expect(log).toEqual(['haptic light']);
-  });
-
-  it('playerHit: shards, a ring and a short hitstop', () => {
-    const log: string[] = [];
-    const { w, fx } = setup(log);
-    w.events.emit('playerHit', { x: 100, y: 300 });
     expect(countKind(fx.particles, PK.shard)).toBe(6);
-    expect(countKind(fx.particles, PK.ring)).toBe(1);
-    expect(log).toEqual(['hitstop 0.06']);
   });
 
   it('scoreChanged: a +N popup; none for zero', () => {
@@ -245,10 +237,10 @@ describe('Fx reactions', () => {
   });
 
   it('a flood of events never overflows the pool', () => {
-    const { w, fx } = setup();
+    const { fx } = setup();
     for (let i = 0; i < 400; i++) {
-      w.events.emit('fallerCaught', { kind: 'good', x: i % 240, y: 100 });
-      w.events.emit('playerHit', { x: i % 240, y: 300 });
+      fx.sparks(5, i % 240, 100, 0, Math.PI, RAMP.yellow);
+      fx.shards(6, i % 240, 300, RAMP.steel);
     }
     expect(fx.particles.count).toBeLessThanOrEqual(PARTICLE_CAPACITY);
     expect(fx.particles.dropped).toBeGreaterThan(0);
@@ -259,8 +251,10 @@ describe('Fx reactions', () => {
   it('detach stops reacting', () => {
     const { w, fx } = setup();
     fx.detach();
-    w.events.emit('playerHit', { x: 1, y: 1 });
-    expect(fx.particles.count).toBe(0);
+    w.events.emit('scoreChanged', { score: 10, delta: 10, x: 1, y: 1 });
+    w.events.emit('toast', { text: 'HELLO' });
+    expect(fx.popups.count).toBe(0);
+    expect(fx.toasts.text).toBe('');
   });
 });
 
@@ -304,8 +298,9 @@ describe('drawing', () => {
       circle: () => void calls.circle++,
     } as unknown as Renderer;
     const { w, fx } = setup();
-    w.events.emit('fallerCaught', { kind: 'good', x: 100, y: 200 });
-    w.events.emit('playerHit', { x: 100, y: 300 });
+    fx.ring(100, 200, RAMP.yellow, 2, 60, 0.25);
+    fx.sparks(5, 100, 200, -Math.PI / 2, Math.PI, RAMP.yellow, 70);
+    fx.shards(6, 100, 300, RAMP.steel);
     w.events.emit('scoreChanged', { score: 10, delta: 10, x: 50, y: 60 });
     w.events.emit('toast', { text: 'HELLO' });
     for (let i = 0; i < 8; i++) fx.update(DT);
@@ -317,27 +312,27 @@ describe('drawing', () => {
   });
 });
 
-// A scripted player that sweeps the field, so fallers are caught and hit.
+// A scripted player: answers the first option, moves on, and so earns XP now and then.
 function drive(g: Game, t: number): void {
-  g.world.input.x = Math.sin(t / 37);
-  g.world.input.y = 0;
+  const phase = g.world.card.phase;
+  g.world.input.choice = t % 20 !== 0 ? null : phase === 'ask' ? 'opt0' : 'next';
 }
 
 function snapshot(g: Game): string {
   const w = g.world;
-  let s = `${w.tick}|${w.run.score}|${w.run.lives}|${w.player.x}|${w.rng.next()}`;
-  w.fallers.each((f) => {
-    s += `|${f.kind}:${f.x}:${f.y}`;
-  });
-  return s;
+  const l = w.lesson;
+  return `${w.tick}|${w.run.score}|${w.run.lives}|${l.asked}|${l.right}|${w.card.phase}|${w.rng.next()}`;
 }
 
-function run(g: Game, ticks: number): void {
-  startRun(g.world, 60);
+function run(g: Game, ticks: number): number {
+  let popups = 0;
+  g.world.events.on('scoreChanged', () => popups++);
+  startRun(g.world, 0);
   for (let t = 1; t <= ticks; t++) {
     drive(g, t);
     g.step(DT);
   }
+  return popups;
 }
 
 describe('fx never changes the sim', () => {
@@ -352,10 +347,11 @@ describe('fx never changes the sim', () => {
     const fx = fxFor(withFx.world);
     expect(fx).toBeDefined();
     expect(fxFor(headless.world)).toBeUndefined();
-    run(withFx, 1200);
+    const popups = run(withFx, 1200);
     run(headless, 1200);
-    // The fx really ran: otherwise this test proves nothing.
-    expect(fx!.particles.spawned).toBeGreaterThan(10);
+    // The fx really had something to react to: otherwise this test proves nothing.
+    expect(popups).toBeGreaterThan(0);
+    expect(withFx.world.lesson.asked).toBeGreaterThan(5);
     expect(snapshot(withFx)).toBe(snapshot(headless));
   });
 });

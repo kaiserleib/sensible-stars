@@ -38,7 +38,7 @@ export interface PerfStats extends PerfWindow {
     /** Largest gap between two frames (the display's side of the story). */
     intervalMax: number;
   };
-  /** Live entities across the world's pools (PLACEHOLDER: fallers), and fx particles. */
+  /** Live entities across the world's pools (this app has none), and fx particles. */
   entities: number;
   particles: number;
 }
@@ -149,7 +149,7 @@ export class DebugOverlay {
         slowFrames: this.runSlow,
         intervalMax: this.runIntervalMax,
       },
-      entities: world ? world.fallers.count : 0,
+      entities: 0,
       particles: world ? (fxFor(world)?.particles.count ?? 0) : 0,
     };
   }
@@ -170,7 +170,7 @@ export class DebugOverlay {
     r.text(`FRM ${s.frame.toFixed(2)} MAX ${s.frameMax.toFixed(1)}`, 2, y + 21, o);
     if (world) {
       const particles = fxFor(world)?.particles.count ?? 0;
-      r.text(`E${world.fallers.count} P${particles}`, 2, y + 28, o);
+      r.text(`Q${world.lesson.asked} P${particles}`, 2, y + 28, o);
     }
     r.offsetY = offsetY;
     r.shakeX = sx;
