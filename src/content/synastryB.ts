@@ -36,7 +36,7 @@ export const SYNASTRY_B: SynastryReadings = {
     hard: {
       tradition:
         'One of you leans toward saying it straight, the other toward keeping things pleasant. Plain can land as cold and tact as dodging. This pair gets to practise both at once.',
-      affirmation: 'I can be honest and kind in the same sentence.',
+      affirmation: 'I can tell the truth and keep the warmth in my voice.',
       smallThing:
         'Tell {name} one true thing you have been softening or holding back, and begin with what you value about them.',
       move: 'Tell {name} one true thing kindly, starting with what you value.',

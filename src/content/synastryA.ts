@@ -29,7 +29,7 @@ export const SYNASTRY_A: SynastryReadings = {
   'sun-moon': {
     easy: {
       tradition:
-        "One of you shines and the other feels at home in that light. Tradition counts this among the gentlest links: one person's nature is the other's comfort.",
+        "One of you shines and the other feels at home in that light. Tradition calls this an easy link: one person's nature can be the other's comfort.",
       affirmation: 'I can notice comfort while I have it, and say so.',
       smallThing:
         'Thank {name} for one ordinary moment this week when having them around made things easier. Name the moment.',
@@ -139,7 +139,7 @@ export const SYNASTRY_A: SynastryReadings = {
   'sun-asc': {
     easy: {
       tradition:
-        'How one of you comes across suits who the other really is. You were at ease together quickly, and you still read each other well. First impressions were kind.',
+        'How one of you comes across suits who the other really is. Tradition says pairs like this settle in quickly and read each other well.',
       affirmation: 'I can be at ease around people who take me as I am.',
       smallThing:
         'Tell {name} what you first noticed about them, and one thing you have come to see since.',

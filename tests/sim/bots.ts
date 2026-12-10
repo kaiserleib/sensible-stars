@@ -3,9 +3,9 @@
 // it to play the app for screenshots and ad capture), so it must stay free of Node and
 // Vitest imports. Keep the exported shape: `Bot`, `idleBot`, `quizBot`, `godBot`, `SKILLS`.
 //
-// A bot reads `world.card` and nothing else: it knows the right answer because the card
-// carries it, and gets it wrong on purpose as often as its skill says. The integration
-// ticket adds a learner that remembers.
+// A bot reads `world.card` and, for the named skills, how strong the item on it is in
+// `world.memory`: it knows the right answer because the card carries it, and gets it wrong
+// on purpose as often as its skill and that strength say.
 import { createRng, type Rng } from '../../src/engine/rng';
 import type { Choice } from '../../src/sim/types';
 import type { World } from '../../src/sim/world';
@@ -32,14 +32,29 @@ export function idleBot(): Bot {
   };
 }
 
-/** The chance of answering a question right. */
+/** The chance of answering right a question about an item at strength 0 or 1. */
 export const SKILLS = { novice: 0.6, typical: 0.85, expert: 0.97 } as const;
+/** Each strength above 1 adds this to the chance... */
+export const SKILL_STEP = 0.05;
+/** ...up to this. */
+export const SKILL_CAP = 0.99;
+
+/** The chance a player of `base` skill answers right an item remembered at `strength`. */
+export function chanceRight(base: number, strength: number): number {
+  return Math.min(SKILL_CAP, base + SKILL_STEP * Math.max(0, strength - 1));
+}
 
 export type SkillId = keyof typeof SKILLS;
 
 const OPTS: readonly Choice[] = ['opt0', 'opt1', 'opt2', 'opt3'];
 
-function player(name: string, god: boolean, pRight: number, reactTicks: number): Bot {
+function player(
+  name: string,
+  god: boolean,
+  pRight: number,
+  reactTicks: number,
+  learns = false,
+): Bot {
   let rng: Rng = createRng('bot');
   let seen: unknown = null;
   let wait = 0;
@@ -70,7 +85,8 @@ function player(name: string, god: boolean, pRight: number, reactTicks: number):
         answer = 'next';
         if (c.phase === 'ask') {
           let pick = card.correct;
-          if (!rng.chance(pRight) && card.options.length > 1) {
+          const p = learns ? chanceRight(pRight, w.memory[card.id]?.s ?? 0) : pRight;
+          if (!rng.chance(p) && card.options.length > 1) {
             pick = (card.correct + rng.int(1, card.options.length - 1)) % card.options.length;
           }
           answer = OPTS[pick] ?? 'opt0';
@@ -83,12 +99,14 @@ function player(name: string, god: boolean, pRight: number, reactTicks: number):
 }
 
 /**
- * Answers right with probability `SKILLS[skill]` (or the number given), and presses
- * `next` on teach cards and feedback. `reactTicks`: how long it looks at each card first.
+ * A named skill answers right with the chance `chanceRight(SKILLS[skill], strength)`, so it
+ * does better on what it has got right before. A bare number is that chance flat, whatever
+ * the item (0 = always wrong). Either presses `next` on teach cards and feedback.
+ * `reactTicks`: how long it looks at each card first.
  */
 export function quizBot(skill: SkillId | number = 'typical', reactTicks = 12): Bot {
-  const p = typeof skill === 'number' ? skill : SKILLS[skill];
-  return player(typeof skill === 'number' ? `quiz-${skill}` : skill, false, p, reactTicks);
+  if (typeof skill === 'number') return player(`quiz-${skill}`, false, skill, reactTicks);
+  return player(skill, false, SKILLS[skill], reactTicks, true);
 }
 
 /** Always right, and misses wouldn't count anyway: for filming, screenshots and "does the run hold up" tests. */

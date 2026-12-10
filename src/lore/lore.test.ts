@@ -42,6 +42,7 @@ import {
   readRuler,
   readSynastry,
   smallThingText,
+  themeProse,
   tonightReading,
   unhelpful,
   type Reading,
@@ -156,13 +157,25 @@ describe('readHouse', () => {
     // Juniper rises in Virgo: the Sun and Mercury are in Cancer, her 11th house.
     const r = readHouse(you, 11)!;
     expect(r.title).toBe('YOUR 11TH HOUSE');
+    // The theme is said once: the second planet's sentence points back at it.
     expect(r.tradition).toBe(
-      `${HOUSES.inHouse.sun} ${HOUSE_THEMES[10]}. ${HOUSES.inHouse.mercury} ${HOUSE_THEMES[10]}.`,
+      `${HOUSES.inHouse.sun} ${HOUSE_THEMES[10]}. ${HOUSES.inHouse.mercury} the same things.`,
     );
     expect(r.affirmation).toBe(HOUSES.houses[10]!.affirmation);
     expect(r.smallThing).toBe(HOUSES.houses[10]!.smallThing);
     const mars = readHouse(you, 2)!;
     expect(mars.tradition).toBe(`${HOUSES.inHouse.mars} ${HOUSE_THEMES[1]}.`);
+  });
+
+  it('gives a list of a theme its last "and" inside a sentence', () => {
+    expect(themeProse('talk, siblings, short trips')).toBe('talk, siblings and short trips');
+    expect(themeProse('home and family')).toBe('home and family');
+    expect(themeProse('money and what you value')).toBe('money and what you value');
+    // Juniper's Saturn is in her 3rd house.
+    expect(readHouse(you, 3)!.tradition).toBe(
+      `${HOUSES.inHouse.saturn} talk, siblings and short trips.`,
+    );
+    for (const theme of HOUSE_THEMES) expect(themeProse(theme)).toContain(' and ');
   });
 
   it('names three or more planets in one sentence', () => {
@@ -273,6 +286,17 @@ describe('readElement and readRuler', () => {
     );
   });
 
+  it('says so when another element has as many, and what settled it', () => {
+    // Sol: three water and three earth, and the Sun is in Scorpio.
+    expect(sol.chart.elements.water).toBe(sol.chart.elements.earth);
+    const r = readElement(sol, 'other');
+    expect(r.tradition).toContain("A tie with earth, settled by the Sun's sign.");
+    expect(readElement(you).tradition).not.toContain('tie');
+    expect(wrapText(r.tradition, LIMITS.tradition.width).length).toBeLessThanOrEqual(
+      LIMITS.tradition.lines,
+    );
+  });
+
   it('counts with words', () => {
     const r = readElement(allIn(0));
     expect(r.tradition.startsWith('Ten of your ten planets are in fire signs.')).toBe(true);
@@ -354,6 +378,11 @@ describe('readSynastry', () => {
       fill(row.smallThingPartner ?? row.smallThing, { name: 'Sol' }),
     );
     expect(readSynastry(you, friend, asp).smallThing).toBe(fill(row.smallThing, { name: 'Sol' }));
+    // A lesson asks for the plain one whoever it is: its question offers that one's `move`.
+    expect(row.smallThingPartner).toBeDefined();
+    expect(readSynastry(you, sol, asp, true).smallThing).toBe(
+      fill(row.smallThing, { name: 'Sol' }),
+    );
   });
 
   it('is empty for a body synastry does not read', () => {

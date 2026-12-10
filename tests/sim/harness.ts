@@ -1,8 +1,9 @@
 // Headless runs: the sim modules only, a bot on the controls, no DOM. Used by the
-// smoke test here and by balance and playthrough tests the integration ticket adds.
+// smoke, playthrough and balance tests here, through `course.ts`.
 import type { GameEvents } from '../../src/engine/events';
 import { createHeadlessGame, type Game } from '../../src/game/game';
 import { startRun } from '../../src/game/lesson';
+import type { Sky } from '../../src/astro/types';
 import type { LessonSpec, Memory, PersonChart } from '../../src/sim/types';
 import type { World, WorldOptions } from '../../src/sim/world';
 import type { Bot } from './bots';
@@ -72,6 +73,8 @@ export interface SimRun {
   hash: string;
   /** The player's memory at the end of the reading. */
   memory: Memory;
+  /** The world as the reading left it (for `summarize`). */
+  world: World;
   result: SimResult;
   stats: RunStats;
 }
@@ -85,6 +88,7 @@ export interface SimOptions {
   memory?: Memory;
   today?: number;
   people?: readonly PersonChart[];
+  sky?: Sky;
   /** Called after every tick (for test probes). */
   onTick?: (w: World) => void;
 }
@@ -102,7 +106,14 @@ export function createSimWorld(seed: string, opts: SimOptions = {}): World {
 }
 
 function worldOptions(seed: string, o: SimOptions): WorldOptions {
-  return { seed, spec: o.spec, memory: o.memory, today: o.today, people: o.people };
+  return {
+    seed,
+    spec: o.spec,
+    memory: o.memory,
+    today: o.today,
+    people: o.people,
+    sky: o.sky,
+  };
 }
 
 const FNV_OFFSET = 0x811c9dc5;
@@ -166,6 +177,7 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
     events,
     hash: hash.toString(16).padStart(8, '0'),
     memory: w.memory,
+    world: w,
     result: {
       outcome: over === null ? 'timeout' : over ? 'victory' : 'death',
       endT: w.run.time,

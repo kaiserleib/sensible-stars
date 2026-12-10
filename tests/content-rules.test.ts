@@ -187,9 +187,11 @@ describe('scenarios.ts', () => {
   it('the unhelpful pools', () => {
     expect(SCENARIOS.unhelpfulSelf.length).toBeGreaterThanOrEqual(30);
     expect(SCENARIOS.unhelpfulOther.length).toBeGreaterThanOrEqual(30);
+    expect(SCENARIOS.unhelpfulPair.length).toBeGreaterThanOrEqual(30);
     expectClean([
       ...each('SCENARIOS.unhelpfulSelf', SCENARIOS.unhelpfulSelf, 'option', true),
       ...each('SCENARIOS.unhelpfulOther', SCENARIOS.unhelpfulOther, 'option', true),
+      ...each('SCENARIOS.unhelpfulPair', SCENARIOS.unhelpfulPair, 'option', true),
     ]);
   });
 });

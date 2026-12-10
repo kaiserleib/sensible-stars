@@ -140,7 +140,8 @@ function teachPair(you: PersonChart, other: PersonChart, key: string): Parts | n
   if (!aspect) return null;
   const short = (b: BodyId): string => bodyWord(b).split(' ')[0] as string;
   return reading(
-    readSynastry(you, other, aspect),
+    // The small thing the question will ask for, whatever kind of person this is.
+    readSynastry(you, other, aspect, true),
     {
       person: you.id,
       other: other.id,

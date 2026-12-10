@@ -336,6 +336,9 @@ function whose(p: PersonChart): Whose {
     : { self, cap: `${p.name}'s`, low: `${p.name}'s`, title: `${p.name}'s` };
 }
 
+/** Shared by everyone born within a few years: their readings open with a line saying so. */
+const GENERATIONAL: readonly BodyId[] = ['uranus', 'neptune', 'pluto'];
+
 function askBody(p: PersonChart, kind: string, body: BodyId, rng: Rng): Parts | null {
   const pl = p.chart.placements[body];
   const w = whose(p);
@@ -385,7 +388,16 @@ function askBody(p: PersonChart, kind: string, body: BodyId, rng: Rng): Parts | 
       ),
       right,
       wrong,
-      why: fitSentences('', reading.tradition, LIMITS.why) || `${right}.`,
+      // A slow planet's reading opens with a line about the whole generation, the same for
+      // every sign: the reason for this answer starts after it.
+      why:
+        fitSentences(
+          '',
+          GENERATIONAL.includes(body)
+            ? reading.tradition.replace(/^[^.]*\.\s*/, '')
+            : reading.tradition,
+          LIMITS.why,
+        ) || `${right}.`,
     };
   }
 
@@ -433,7 +445,7 @@ function askChart(p: PersonChart, parts: readonly string[], rng: Rng): Parts | n
   const w = whose(p);
   if (kind === 'element') {
     const el = p.chart.dominant;
-    const option = (e: (typeof ELEMENTS)[number]): string => `${ELEMENT_NAMES[e]} signs`;
+    const option = (e: (typeof ELEMENTS)[number]): string => ELEMENT_NAMES[e];
     return {
       title: fitTitle(`${w.title} element`, 'Their element'),
       focus: { ...NO_FOCUS, person: p.id },
@@ -540,11 +552,12 @@ function askPair(
       `${pairLine(aspect, 'their')}. Vesper suggests...`,
     ),
     right,
-    wrong: unhelpful('other', rng, 4)
+    wrong: unhelpful('pair', rng, 4)
       .map((u) => asMove(u, other.name))
       .filter((u) => u !== right)
       .slice(0, 3),
-    why: readSynastry(you, other, aspect).smallThing || right,
+    // The long form of the right answer, not a partner's variant of it.
+    why: readSynastry(you, other, aspect, true).smallThing || right,
   };
 }
 
