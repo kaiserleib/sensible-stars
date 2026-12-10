@@ -32,6 +32,16 @@ test('title to the course to a reading: answer, pause and resume', async ({ page
   await tapItem(page, 'CourseScene', 'u1.1');
   await waitForScene(page, 'GameScene');
 
+  // The director teaches before it asks: send each teach card on until a question is up.
+  for (let shown = 0; ;) {
+    await expect
+      .poll(async () => (await probe(page))?.cards ?? 0, { message: 'the next card' })
+      .toBeGreaterThan(shown);
+    const now = (await probe(page)) as WorldProbe;
+    if (now.card !== 'teach') break;
+    shown = now.cards;
+    await tapNext(page);
+  }
   await waitForPhase(page, 'ask');
   const start = (await probe(page)) as WorldProbe;
   expect(start.phase).toBe('play');
@@ -60,10 +70,11 @@ test('title to the course to a reading: answer, pause and resume', async ({ page
     .poll(async () => ((await probe(page)) as WorldProbe).tick, { timeout: 5000 })
     .toBeGreaterThan(frozen.tick + 10);
 
-  // On from the feedback: the next question arrives.
+  // On from the feedback: the next card arrives (a question, or the next teach card).
   await tapNext(page);
-  await waitForPhase(page, 'ask');
-  expect(((await probe(page)) as WorldProbe).cards).toBe(2);
+  await expect
+    .poll(async () => ((await probe(page)) as WorldProbe).cards, { message: 'the next card' })
+    .toBe(start.cards + 1);
 
   expect(errors).toEqual([]);
 });

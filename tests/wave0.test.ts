@@ -279,11 +279,16 @@ describe('card and cardview (STUB T19, T21)', () => {
     const g = createHeadlessGame({ seed: 'card' });
     const w = g.world;
     const seen: string[] = [];
-    w.events.on('cardShown', (e) => seen.push(`shown ${e.kind}`));
+    w.events.on('cardShown', (e) => e.kind === 'ask' && seen.push(`shown ${e.kind}`));
     w.events.on('cardGraded', (e) => seen.push(`graded ${e.right}`));
-    w.events.on('cardOver', () => seen.push('over'));
+    w.events.on('cardOver', (e) => e.kind === 'ask' && seen.push('over'));
     startRun(w, 0);
     g.step(DT);
+    // The director (T27) teaches before it asks: send the teach cards on.
+    for (let i = 0; i < 400 && w.card.phase !== 'ask'; i++) {
+      w.input.choice = w.card.phase === 'teach' ? 'next' : null;
+      g.step(DT);
+    }
     expect(w.card.phase).toBe('ask');
     const card = w.card.card!;
     const right = CHOICES[card.correct]!;
@@ -301,7 +306,8 @@ describe('card and cardview (STUB T19, T21)', () => {
     expect(w.card).toMatchObject({ phase: 'feedback', picked: card.correct, right: true });
     expect(w.lesson).toMatchObject({ asked: 1, right: 1, streak: 1 });
     expect(w.run.score).toBe(10);
-    expect(w.memory[card.id]?.s).toBe(1);
+    // Seen on its teach card, then answered right.
+    expect(w.memory[card.id]?.s).toBe(2);
 
     for (let i = 0; i < 40; i++) g.step(DT);
     w.input.choice = 'next';
