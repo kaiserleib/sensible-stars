@@ -1,6 +1,6 @@
 import { PINK, VIOLET } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { getSettings, resetSave, updateSettings } from '../meta';
+import { getSettings, resetProgress, updateSettings } from '../meta';
 import { openExternal, platform } from '../platform';
 import {
   BANDS_CYAN,
@@ -52,7 +52,7 @@ export class SettingsOverlay extends MenuScene {
       this.menu.setItems(items, 'cancel');
       return;
     }
-    const rows = SLIDERS.length + 3;
+    const rows = SLIDERS.length + 4;
     this.boxH = 34 + rows * ROW + 36;
     this.boxY = Math.max(2, Math.floor((h - this.boxH) / 2));
     let y = this.boxY + 34;
@@ -63,10 +63,10 @@ export class SettingsOverlay extends MenuScene {
       items.push(it);
       y += ROW;
     };
-    add('musicVolume', 'slider');
-    add('sfxVolume', 'slider');
+    add('music', 'slider');
+    add('sfx', 'slider');
     add('haptics', 'adjustable');
-    add('stickOpacity', 'slider');
+    add('clock24', 'adjustable');
     add('privacy', 'button');
     add('reset', 'button');
     items.push(this.button('done', 62, y + 6, w - 124, 22));
@@ -107,6 +107,8 @@ export class SettingsOverlay extends MenuScene {
     if (id === 'haptics') {
       updateSettings({ haptics: !s.haptics });
       if (!s.haptics) platform.haptics.impact('light');
+    } else if (id === 'clock24') {
+      updateSettings({ clock24: !s.clock24 });
     } else {
       return;
     }
@@ -133,10 +135,8 @@ export class SettingsOverlay extends MenuScene {
         break;
       case 'wipe': {
         sfx('ui_confirm');
-        // "Progress" is scores and stats; the player's settings stay as they are.
-        const keep = { ...getSettings() };
-        void resetSave();
-        updateSettings(keep);
+        // What was learned and earned goes; the people and the settings stay.
+        void resetProgress();
         this.confirming = false;
         this.noteT = 2.5;
         this.relayout();
@@ -180,6 +180,8 @@ export class SettingsOverlay extends MenuScene {
         drawPipRow(r, it, def.label, pipCount(def, s[def.key]), pipTotal(def), o);
       } else if (it.id === 'haptics') {
         drawButton(r, it, 'HAPTICS', { ...o, value: s.haptics ? 'ON' : 'OFF' });
+      } else if (it.id === 'clock24') {
+        drawButton(r, it, 'CLOCK', { ...o, value: s.clock24 ? '24 H' : '12 H' });
       } else if (it.id === 'privacy') {
         drawButton(r, it, 'PRIVACY POLICY', o);
       } else if (it.id === 'reset') {

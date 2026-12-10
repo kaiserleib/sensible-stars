@@ -1,4 +1,4 @@
-export type SliderKey = 'musicVolume' | 'sfxVolume' | 'stickOpacity';
+export type SliderKey = 'music' | 'sfx';
 
 export interface SliderDef {
   key: SliderKey;
@@ -9,9 +9,8 @@ export interface SliderDef {
 }
 
 export const SLIDERS: readonly SliderDef[] = [
-  { key: 'musicVolume', label: 'MUSIC', min: 0, max: 1, step: 0.2 },
-  { key: 'sfxVolume', label: 'SFX', min: 0, max: 1, step: 0.2 },
-  { key: 'stickOpacity', label: 'STICK', min: 0, max: 1, step: 0.2 },
+  { key: 'music', label: 'MUSIC', min: 0, max: 1, step: 0.2 },
+  { key: 'sfx', label: 'SFX', min: 0, max: 1, step: 0.2 },
 ];
 
 export function sliderDef(id: string): SliderDef | undefined {
@@ -26,7 +25,7 @@ export function snapSetting(def: SliderDef, v: number): number {
 }
 
 /**
- * One step up or down from `v`. A value between grid lines (the 0.7 default on a 0.2
+ * One step up or down from `v`. A value between grid lines (the 0.5 default on a 0.2
  * grid) moves to the nearest line in that direction rather than jumping past it.
  */
 export function stepSetting(def: SliderDef, v: number, dir: number): number {

@@ -12,7 +12,7 @@ import { NIGHT } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
 import { input } from '../input';
 import { noonMs, peopleCharts, recordRun, today, type RunResult } from '../meta';
-import { fixtureSpec } from '../sim/fixtures';
+import { fixturePeople, fixtureSpec } from '../sim/fixtures';
 import type { Choice } from '../sim/types';
 import type { World } from '../sim/world';
 import { flow } from './flow';
@@ -62,7 +62,9 @@ export class GameScene implements Scene {
 
   enter(data?: unknown): void {
     this.data = (data ?? {}) as GameSceneData;
-    const people = peopleCharts();
+    // STUB (T32): until onboarding guarantees a player, a save without one reads the fixtures.
+    const saved = peopleCharts();
+    const people = saved.length > 0 ? saved : fixturePeople();
     const day = today();
     this.game = createGame({
       seed: this.data.seed ?? flags.seed ?? randomSeedString(),

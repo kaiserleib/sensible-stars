@@ -3,20 +3,48 @@
 import { platform } from '../platform';
 import { MemoryStorage } from '../platform/web/storage';
 import { SaveStore } from './save';
+import { rankFor } from '../content/xp';
+import type { LessonSummary, Memory, Person, PersonChart } from '../sim/types';
+import { castPeople, clearChartCache } from './charts';
+import {
+  applyLesson,
+  daysAwayOn,
+  hasRoom,
+  openSmall,
+  streakOn,
+  withCheckIn,
+  withJournal,
+  withoutPerson,
+  withPerson,
+  withPersonEdited,
+  withProgressReset,
+  withSeen,
+  withTonight,
+  type DayResult,
+  type LessonResult,
+  type NewPerson,
+} from './progress';
 import {
   createDefaultSave,
   normalize,
   normalizeSettings,
+  PLAYER_ID,
   type SaveData,
+  type SaveStats,
   type Settings,
+  type Small,
 } from './schema';
 
 export * from './schema';
+export * from './progress';
 export { dayNumber, noonMs, setDayOverride, today } from './day';
-export { peopleCharts } from './charts';
 export { CORRUPT_BACKUP_KEY, SAVE_DEBOUNCE_MS, SAVE_KEY, SaveStore } from './save';
 export type { SaveStoreOptions } from './save';
 
+/**
+ * STUB (T30): the scaffold's result shape, which the results overlay still draws. `best`
+ * lasts for the session only; the real results screen reads a `LessonResult`.
+ */
 export interface RunResult {
   score: number;
   /** Best score after this run. */
@@ -25,6 +53,8 @@ export interface RunResult {
   prevBest: number;
   newBest: boolean;
 }
+
+let sessionBest = 0;
 
 const listeners = new Set<(save: SaveData) => void>();
 let store = attach(new SaveStore(new MemoryStorage()));
@@ -88,14 +118,176 @@ export function updateSettings(patch: Partial<Settings>): Readonly<Settings> {
   return store.data.settings;
 }
 
-/** Records a finished run: counts it and keeps the best XP. STUB (T05): the scaffold's rule set. */
+/** STUB (T30): see `RunResult`. Saves nothing; `recordLesson` is the real one. */
 export function recordRun(score: number): RunResult {
-  const s = store.data;
   const n = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;
-  const prevBest = s.progress.highScore;
-  const best = Math.max(prevBest, n);
-  store.set({ ...s, progress: { highScore: best }, stats: { runs: s.stats.runs + 1 } });
-  return { score: n, best, prevBest, newBest: n > prevBest };
+  const prevBest = sessionBest;
+  sessionBest = Math.max(prevBest, n);
+  return { score: n, best: sessionBest, prevBest, newBest: n > prevBest };
+}
+
+// --- People ---
+
+export function people(): readonly Person[] {
+  return store.data.people;
+}
+
+/** The player, or null before onboarding has made one. */
+export function player(): Person | null {
+  return store.data.people.find((p) => p.id === PLAYER_ID) ?? null;
+}
+
+export function canAddPerson(): boolean {
+  return hasRoom(store.data);
+}
+
+/** The new person's id, or -1 when the list is full or the name or birth is not valid. */
+export function addPerson(input: NewPerson): number {
+  const { save, id } = withPerson(store.data, input);
+  if (id >= 0) store.set(save);
+  return id;
+}
+
+/** False when nothing changed: an unknown id, or a name or birth that is not valid. */
+export function updatePerson(id: number, patch: Partial<NewPerson>): boolean {
+  const next = withPersonEdited(store.data, id, patch);
+  if (next === store.data) return false;
+  store.set(next);
+  return true;
+}
+
+/** False for the player and for an unknown id. */
+export function deletePerson(id: number): boolean {
+  const next = withoutPerson(store.data, id);
+  if (next === store.data) return false;
+  store.set(next);
+  return true;
+}
+
+/**
+ * Everyone's chart, the player first, cast once and kept until a birth changes. Empty
+ * until there is a player. The same array until the people change: read-only.
+ */
+export function peopleCharts(): PersonChart[] {
+  return castPeople(store.data.people);
+}
+
+// --- Memory and readings ---
+
+/** A copy: hand it to `createGame`, and hand the world's back to `recordLesson`. */
+export function getMemory(): Memory {
+  const out: Memory = {};
+  const m = store.data.memory;
+  for (const id of Object.keys(m)) out[id] = { ...(m[id] as Memory[string]) };
+  return out;
+}
+
+/** Saves a finished or abandoned reading: `memory` is the world's as it ended. */
+export function recordLesson(summary: LessonSummary, memory: Memory, today: number): LessonResult {
+  const { save, result } = applyLesson(store.data, summary, memory, today);
+  store.set(save);
+  return result;
+}
+
+export function isFinished(lessonId: string): boolean {
+  return store.data.progress.finished.includes(lessonId);
+}
+
+export function isPassed(checkpointId: string): boolean {
+  return store.data.progress.passed.includes(checkpointId);
+}
+
+/** The most right answers in one go at a lesson or Checkpoint; 0 if never finished. */
+export function bestRight(lessonId: string): number {
+  return store.data.progress.best[lessonId] ?? 0;
+}
+
+/** The streak to show today: 0 once a day has been missed. */
+export function streak(today: number): number {
+  return streakOn(store.data.streak, today);
+}
+
+export function bestStreak(): number {
+  return store.data.streak.best;
+}
+
+/** Whole days since the player last did anything that counts; 0 for a new player. */
+export function daysAway(today: number): number {
+  return daysAwayOn(store.data.streak, today);
+}
+
+export function totalXp(): number {
+  return store.data.xp;
+}
+
+/** Index into `RANKS`. */
+export function rank(): number {
+  return rankFor(store.data.xp);
+}
+
+export function stargazingBest(): number {
+  return store.data.stargazingBest;
+}
+
+export function stats(): Readonly<SaveStats> {
+  return store.data.stats;
+}
+
+// --- Tonight's Sky and the journal ---
+
+/** Tonight's Sky has already given today's reward. */
+export function tonightRead(today: number): boolean {
+  return store.data.tonight.day === today;
+}
+
+/** The small thing to check in on today, or null. */
+export function smallOpen(today: number): Readonly<Small> | null {
+  return openSmall(store.data, today);
+}
+
+/** Answers the check-in. Returns the XP given: `XP.kept`, or 0. */
+export function checkInSmall(kept: boolean, today: number): number {
+  const { save, xp } = withCheckIn(store.data, kept, today);
+  if (save !== store.data) store.set(save);
+  return xp;
+}
+
+/** Tonight's Sky reached its small thing. `xp` is 0 the second time in a day. */
+export function recordTonight(today: number, smallId: string): DayResult {
+  const { save, result } = withTonight(store.data, today, smallId);
+  if (save !== store.data) store.set(save);
+  return result;
+}
+
+/** A journal page was saved. `xp` is 0 unless it is the day's first. */
+export function recordJournal(today: number): DayResult {
+  const { save, result } = withJournal(store.data, today);
+  if (save !== store.data) store.set(save);
+  return result;
+}
+
+export function keptTotal(): number {
+  return store.data.kept;
+}
+
+export function journalNights(): number {
+  return store.data.stats.journalNights;
+}
+
+// --- One-time moments ---
+
+export function hasSeen(flag: string): boolean {
+  return store.data.seen[flag] === true;
+}
+
+export function markSeen(flag: string): void {
+  const next = withSeen(store.data, flag);
+  if (next !== store.data) store.set(next);
+}
+
+/** A player exists and has been through onboarding. */
+export function isOnboarded(): boolean {
+  return player() !== null && hasSeen('onboarded');
 }
 
 /** Fires on load and on every change, and survives `loadSave` / `useMemorySave`. Returns an unsubscribe function. */
@@ -104,9 +296,15 @@ export function onSaveChange(fn: (save: Readonly<SaveData>) => void): () => void
   return () => listeners.delete(fn);
 }
 
-/** Wipes progress, stats and settings back to defaults and stores that right away. */
+/** Wipes everything, people and settings included, and stores that right away. */
 export function resetSave(): Promise<void> {
   store.set(createDefaultSave());
+  return store.saveNow();
+}
+
+/** RESET PROGRESS: keeps the people and the settings. Stored right away. */
+export function resetProgress(): Promise<void> {
+  store.set(withProgressReset(store.data));
   return store.saveNow();
 }
 
@@ -119,5 +317,7 @@ export function flushSave(): Promise<void> {
 export function resetSaveForTests(): void {
   listeners.clear();
   memoryMode = false;
+  sessionBest = 0;
+  clearChartCache();
   swap(new SaveStore(new MemoryStorage()));
 }
