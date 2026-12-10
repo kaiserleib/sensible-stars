@@ -156,14 +156,14 @@ describe('lore (STUB T03)', () => {
 
   it('readings come back in three parts', () => {
     const mine = readPlacement(you, 'moon', 'self')!;
-    expect(mine.title).toBe('YOUR MOON');
+    expect(mine.title).toBe('YOUR MOON IN CAPRICORN');
     expect(mine.tradition.length).toBeGreaterThan(0);
     const theirs = readPlacement(sol, 'moon', 'other')!;
     expect(theirs.title).toBe("SOL'S MOON");
     expect(theirs.tradition).toContain('Sol');
     const pair = readSynastry(you, sol, synastry(you.chart, sol.chart)[0]!);
     expect(pair.tradition.length).toBeGreaterThan(0);
-    expect(placementLine(you.chart.placements.sun)).toBe('Sun in Cancer 5, 11th house');
+    expect(placementLine(you.chart.placements.sun)).toBe('Cancer 5 deg, 11th house');
     const timeless = { ...you, chart: chartFromLongitudes({ sun: 95 }, { timeKnown: false }) };
     expect(readPlacement(timeless, 'moon', 'self')).toBeNull();
     expect(readRuler(timeless)).toBeNull();
