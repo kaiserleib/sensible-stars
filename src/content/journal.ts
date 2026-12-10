@@ -61,7 +61,7 @@ export const JOURNAL_TEXT: JournalText = {
       'What is something you did well today, however small it looks from outside?',
       'What are you working at lately that nobody else sees?',
       'What help could you ask for this week, and who is one person you could ask?',
-      'What is harder than it looks right now, and what would make it one notch easier?',
+      'What is harder for you than it looks right now, and what would make it one notch easier?',
       'What can you do now that you could not do a year ago?',
       'Where have you kept going lately when stopping would have been easier?',
       'What is one thing you are learning, and which part of it is starting to make sense?',
@@ -71,7 +71,7 @@ export const JOURNAL_TEXT: JournalText = {
       'What is taking shape that you would like to protect a little time for?',
     ],
     full: [
-      'The Moon is bright tonight. What are three good things from today, however small?',
+      'The Moon is bright tonight. What are three good things from your day, however small?',
       'Who are you grateful to tonight, and what exactly did they do?',
       'What feels loud tonight, and where in your body do you feel it?',
       'What did you notice today that you would usually walk past?',
