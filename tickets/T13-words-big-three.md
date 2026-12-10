@@ -1,5 +1,5 @@
 # T13 — Words: Sun, Moon and rising in every sign
-Status: todo
+Status: done
 Wave: 1 · Depends on: T00 · Blocks: T18
 
 ## Goal
@@ -26,11 +26,11 @@ Everything else is read-only.
 `npx vitest run tests/content-rules.test.ts` passes for your table with no `STUB` strings left in your file. Add the duplicate check your requirements ask for beside your file.
 
 ## Acceptance criteria
-- [ ] 36 complete entries
-- [ ] The twelve `short` lines for each body are distinct in meaning, not just wording
-- [ ] No string in your file starts with `STUB`
-- [ ] You re-read every entry against Vesper's rules after writing it, and list in Notes any you were unsure of
-- [ ] build, test, lint pass; committed
+- [x] 36 complete entries
+- [x] The twelve `short` lines for each body are distinct in meaning, not just wording
+- [x] No string in your file starts with `STUB`
+- [x] You re-read every entry against Vesper's rules after writing it, and list in Notes any you were unsure of
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 Mercury, Venus, Mars (T14). The slow planets (T15).
@@ -39,7 +39,18 @@ Mercury, Venus, Mars (T14). The slow planets (T15).
 Reads `src/content/types.ts`. No code contracts.
 
 ## Contract changes
-*(Filled in by the implementer.)*
+None. `INNER` keeps its name and shape, and still spreads `INNER_PERSONAL`. `inner.ts` no longer imports `stub.ts`.
 
 ## Notes
-*(Filled in by the implementer.)*
+- **Test:** `src/content/readings/inner.test.ts` (beside the file, as the ticket asks; it is the one path outside "Owns"). It checks the 36 entries have no `STUB`, that no `short`, `tradition`, `traditionOther`, `affirmation`, `smallThing` or `care` repeats across the 36, that every `traditionOther` has a "when {name}" tell, and that text about `{name}` uses no he/she pronouns.
+- **The Moon in Capricorn** is the worked example from `tickets/README.md`, word for word.
+- **Shorts.** Every rising `short` starts "Comes across ...", and most Moon `short`s start "Safe ..." or "Feels ...". That is deliberate (it teaches what each body means), but it lets a player tell the body from an option's wording. If T18 ever mixes bodies in one question's options, the body gives itself away; within one body they are distinct.
+- **Closest pair of shorts:** Moon in Virgo ("Worries in details, soothes by helping") and Moon in Capricorn ("Safe when things are in order"). Virgo's was written around worry and helping to keep it clear of Capricorn's order. Sun in Cancer ("Protective, looks after their own") and Moon in Cancer ("Safe at home with familiar people") are close in theme but are different bodies.
+- **Entries I was least sure of against Vesper's rules:**
+  - `asc.aries.traditionOther` says interrupting "is usually eagerness". It pairs that with '"let me finish" is fair to say' so it explains without excusing (rule 4). Same pattern in `asc.sagittarius.traditionOther` ("fair to say ouch").
+  - `moon.aquarius.traditionOther` ("likely thinking, not leaving"), `asc.capricorn.traditionOther` ("likely being careful, not cold") and `moon.virgo.traditionOther` ("worried, not criticising") read someone's motive for the player. They are hedged or followed by a care line that asks; a reviewer may want them softer still.
+  - `sun.pisces.traditionOther`: the tell ("loses track of time") is lighter than the others; it describes a habit more than a mood.
+  - `sun.libra.smallThing` (arrange a shelf) and `sun.taurus.smallThing` (make something by hand) assume a home and some materials; both are free and under twenty minutes.
+  - `moon.leo.smallThing` asks for a hug or a kind word, so it needs one other person to be around today.
+  - `sun.taurus`, `sun.libra` and `moon.scorpio` `traditionOther` use contractions inside quoted speech ("we'll see", "I don't mind", "it's fine"). Plain ASCII apostrophes.
+- **Not verified:** nothing was looked at on screen (no screen shows these yet). Lengths were checked only by the content test's pixel measure, with `{name}` as twelve `M`s. No astrologer has read them.
