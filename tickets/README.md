@@ -34,7 +34,7 @@ Wave 5  T35 pwa, icon, readme, privacy, deploy check   ∥   T36 e2e + perf
 | T00 | Scaffold, contracts, module stubs | — | done |
 | T01 | The chart calculator | T00 | todo |
 | T02 | Places: the city table and search | T00 | todo |
-| T03 | Lore: turning a chart into words | T00 | todo |
+| T03 | Lore: turning a chart into words | T00 | done |
 | T04 | The scheduler | T00 | todo |
 | T05 | Save data: people, memory, progress, streak, the small thing | T00 | todo |
 | T06 | Art kit: glyphs, icons, constellations, stars | T00 | todo |

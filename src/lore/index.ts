@@ -1,19 +1,22 @@
-// STUB (T03): turning a chart into words. Every function has its final signature and
-// pulls its text straight from the content tables, with no composition finesse: T03
-// writes the real sentences. Pure: no DOM, no clock, no randomness but the rng passed in.
+// Turning a chart into words: every reading the app shows is composed here from the text
+// tables (docs/design.md → "Readings: the three-part card", "Tonight's Sky", "The journal").
+// Pure: no DOM, no clock, no randomness but the rng passed in.
 import { signIndex, transits } from '../astro';
 import {
+  ELEMENTS,
+  PLANETS,
   SIGNS,
   SYNASTRY_BODIES,
   type Aspect,
+  type AspectId,
   type BodyId,
   type Placement,
-  type PlanetId,
   type SignId,
   type Sky,
   type SynAspect,
   type SynBodyId,
   type Transit,
+  type TransitPlanetId,
 } from '../astro/types';
 import { AFFIRMATIONS } from '../content/affirmations';
 import { DAILY } from '../content/daily';
@@ -22,9 +25,11 @@ import { ASPECT_TEXT } from '../content/readings/aspects';
 import { HOUSES } from '../content/readings/houses';
 import { INNER } from '../content/readings/inner';
 import { OUTER } from '../content/readings/outer';
+import { LIMITS, type Limit } from '../content/limits';
 import { SCENARIOS } from '../content/scenarios';
 import { SMALL_THINGS } from '../content/smallThings';
 import { SYNASTRY } from '../content/synastry';
+import { TEACH } from '../content/teach';
 import {
   INNER_BODIES,
   OUTER_BODIES,
@@ -39,11 +44,12 @@ import {
   BODY_FACTS,
   ELEMENT_NAMES,
   HOUSE_THEMES,
+  MODE_NAMES,
   ORDINALS,
   SIGN_FACTS,
 } from '../content/zodiac';
-import type { Rng } from '../engine/rng';
-import { fill } from '../gfx/wrap';
+import { hashSeed, type Rng } from '../engine/rng';
+import { fill, wrapText } from '../gfx/wrap';
 import type { PersonChart } from '../sim/types';
 
 /** The three-part card (docs/design.md → "Readings"). Any part may be empty. */
@@ -86,91 +92,202 @@ const EMPTY: Reading = { title: '', tradition: '', affirmation: '', smallThing: 
 const isInner = (b: BodyId): b is InnerBodyId => (INNER_BODIES as readonly string[]).includes(b);
 const isOuter = (b: BodyId): b is OuterBodyId => (OUTER_BODIES as readonly string[]).includes(b);
 
-function owner(p: PersonChart, viewer: Viewer): string {
-  return viewer === 'self' ? 'YOUR' : `${p.name.toUpperCase()}'S`;
+/** A remainder that is never negative, so a day before the epoch still picks a row. */
+function mod(n: number, m: number): number {
+  return m > 0 ? ((Math.trunc(n) % m) + m) % m : 0;
+}
+
+function possessive(p: PersonChart, viewer: Viewer): string {
+  return viewer === 'self' ? 'your' : `${p.name}'s`;
+}
+
+/** In titles the rising sign is "RISING": the full name does not fit beside another body's. */
+function shortName(b: BodyId): string {
+  return b === 'asc' ? 'Rising' : BODY_FACTS[b].name;
+}
+
+function article(word: string): string {
+  return /^[aeiou]/i.test(word) ? 'an' : 'a';
+}
+
+/**
+ * `lead`, then as many whole sentences of `body` as still fit `limit`: a composed
+ * tradition has to fit the same card as a written one.
+ */
+export function fitSentences(lead: string, body: string, limit: Limit): string {
+  let out = lead;
+  for (const sentence of body.split(/(?<=[.?])\s+/)) {
+    if (sentence.length === 0) continue;
+    const next = out.length > 0 ? `${out} ${sentence}` : sentence;
+    if (wrapText(next, limit.width).length > limit.lines) break;
+    out = next;
+  }
+  return out;
 }
 
 /**
  * A body's sign reading; null when the placement is not known. `other` gives the text
- * about `{name}` and the `care` as the small thing.
+ * about the person by name and, for the six inner bodies, the `care` as the small thing.
  */
 export function readPlacement(p: PersonChart, body: BodyId, viewer: Viewer): Reading | null {
   const pl = p.chart.placements[body];
   if (!pl.known) return null;
-  const title = `${owner(p, viewer)} ${BODY_FACTS[body].name.toUpperCase()}`;
+  const sign = SIGN_FACTS[pl.sign];
+  const name = BODY_FACTS[body].name;
+  const title =
+    viewer === 'self'
+      ? `YOUR ${name.toUpperCase()} IN ${sign.name.toUpperCase()}`
+      : `${p.name.toUpperCase()}'S ${name.toUpperCase()}`;
+  const vars = { name: p.name };
   if (isInner(body)) {
     const t = INNER[body][pl.sign];
-    if (viewer === 'self') {
-      return {
-        title,
-        tradition: t.tradition,
-        affirmation: t.affirmation,
-        smallThing: t.smallThing,
-      };
-    }
-    const vars = { name: p.name };
-    return {
-      title,
-      tradition: fill(t.traditionOther, vars),
-      affirmation: t.affirmation,
-      smallThing: fill(t.care, vars),
-    };
+    return viewer === 'self'
+      ? {
+          title,
+          tradition: fill(t.tradition, vars),
+          affirmation: fill(t.affirmation, vars),
+          smallThing: fill(t.smallThing, vars),
+        }
+      : {
+          title,
+          tradition: fill(t.traditionOther, vars),
+          affirmation: fill(t.affirmation, vars),
+          smallThing: fill(t.care, vars),
+        };
   }
   if (isOuter(body)) {
     const t = OUTER[body][pl.sign];
-    return { title, tradition: t.tradition, affirmation: t.affirmation, smallThing: t.smallThing };
+    return {
+      title,
+      tradition: fill(t.tradition, vars),
+      affirmation: fill(t.affirmation, vars),
+      smallThing: fill(t.smallThing, vars),
+    };
   }
-  return { ...EMPTY, title };
+  // The two points have no table of their own: the Midheaven borrows Saturn's advice
+  // for its sign and the node Jupiter's.
+  const lend = OUTER[body === 'mc' ? 'saturn' : 'jupiter'][pl.sign];
+  const whose = viewer === 'self' ? 'Yours' : `${p.name}'s`;
+  return {
+    title,
+    tradition:
+      `The ${name} stands for ${BODY_FACTS[body].stands}. ${whose} is in ${sign.name}, ` +
+      `a ${MODE_NAMES[sign.mode].toLowerCase()} ${sign.element} sign.`,
+    affirmation: fill(lend.affirmation, vars),
+    smallThing: fill(lend.smallThing, vars),
+  };
+}
+
+function nameList(names: readonly string[]): string {
+  if (names.length < 2) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 /** One card for a house (1..12) and the planets in it; null when it is empty or unknown. */
 export function readHouse(p: PersonChart, house: number): Reading | null {
   const text = HOUSES.houses[house - 1];
   const theme = HOUSE_THEMES[house - 1];
-  if (!text || !theme) return null;
-  const inside = Object.values(p.chart.placements).filter(
-    (pl) => pl.known && pl.house === house && pl.body in HOUSES.inHouse,
-  );
+  const ordinal = ORDINALS[house - 1];
+  if (!text || !theme || !ordinal) return null;
+  const inside = PLANETS.filter((b) => {
+    const pl = p.chart.placements[b];
+    return pl.known && pl.house === house;
+  });
   if (inside.length === 0) return null;
+  const tradition =
+    inside.length >= 3
+      ? `Your ${nameList(inside.map((b) => BODY_FACTS[b].name))} are all in your ${ordinal} house: ${theme}.`
+      : inside.map((b) => `${HOUSES.inHouse[b]} ${theme}.`).join(' ');
   return {
-    title: `YOUR ${ORDINALS[house - 1]?.toUpperCase()} HOUSE`,
-    tradition: inside.map((pl) => `${HOUSES.inHouse[pl.body as PlanetId]} ${theme}.`).join(' '),
+    title: `YOUR ${ordinal.toUpperCase()} HOUSE`,
+    tradition,
     affirmation: text.affirmation,
     smallThing: text.smallThing,
   };
 }
 
+/** Stable for a pair of bodies in either order, so a card reads the same every time. */
+function pairHash(a: BodyId, b: BodyId): number {
+  return hashSeed(a < b ? `${a}-${b}` : `${b}-${a}`) >>> 0;
+}
+
+function kindName(kind: AspectId): string {
+  return ASPECT_FACTS[kind].name.toLowerCase();
+}
+
 export function readAspect(_p: PersonChart, aspect: Aspect): Reading {
   const t = ASPECT_TEXT;
+  const h = pairHash(aspect.a, aspect.b);
+  const phrases = t.phrase[aspect.kind];
+  const affirmations = t.affirmation[aspect.kind];
+  const kind = kindName(aspect.kind);
   return {
-    title:
-      `${BODY_FACTS[aspect.a].name} ${ASPECT_FACTS[aspect.kind].name} ${BODY_FACTS[aspect.b].name}`.toUpperCase(),
-    tradition: `Your ${t.noun[aspect.a]} and your ${t.noun[aspect.b]} ${t.phrase[aspect.kind][0] ?? ''}.`,
-    affirmation: t.affirmation[aspect.kind][0] ?? '',
+    title: `${shortName(aspect.a)} ${kind} ${shortName(aspect.b)}`.toUpperCase(),
+    tradition:
+      `Your ${t.noun[aspect.a]} and your ${t.noun[aspect.b]} ${phrases[mod(h, phrases.length)] ?? ''}. ` +
+      `Tradition calls this ${article(kind)} ${kind}: ${ASPECT_FACTS[aspect.kind].feel}.`,
+    // Other bits than the phrase's, so the two picks are not locked together.
+    affirmation: affirmations[mod(h >>> 8, affirmations.length)] ?? '',
     smallThing: t.smallThing[aspect.b][aspect.tone],
   };
 }
 
-export function readElement(p: PersonChart): Reading {
+const COUNT_WORDS = [
+  'None',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+] as const;
+
+/** The dominant element: the counts, then what the teach card says about that element. */
+export function readElement(p: PersonChart, viewer: Viewer = 'self'): Reading {
   const el = p.chart.dominant;
+  const counts = p.chart.elements;
+  const n = counts[el];
+  const total = ELEMENTS.reduce((sum, e) => sum + counts[e], 0);
+  const whose = possessive(p, viewer);
+  const of = total === 10 ? `${whose} ten planets` : `${whose} planets`;
+  const rest = ELEMENTS.filter((e) => e !== el && counts[e] > 0).map((e) => `${counts[e]} ${e}`);
+  const lead =
+    `${COUNT_WORDS[n] ?? n} of ${of} ${n === 1 ? `is in ${article(el)} ${el} sign` : `are in ${el} signs`}.` +
+    (rest.length > 0 ? ` The rest: ${rest.join(', ')}.` : '');
+  const teach = TEACH.element[el];
+  const set = AFFIRMATIONS[el];
+  const sun = signIndex(p.chart.placements.sun.sign);
   return {
-    title: `MOSTLY ${ELEMENT_NAMES[el].toUpperCase()}`,
-    tradition: `Most of your planets are in ${el} signs.`,
-    affirmation: AFFIRMATIONS[el][0] ?? '',
-    smallThing: '',
+    title:
+      viewer === 'self'
+        ? `MOSTLY ${ELEMENT_NAMES[el].toUpperCase()}`
+        : `${p.name.toUpperCase()}: MOSTLY ${ELEMENT_NAMES[el].toUpperCase()}`,
+    tradition: fitSentences(lead, teach.body, LIMITS.tradition),
+    affirmation: set[mod(sun, set.length)] ?? '',
+    smallThing: teach.smallThing ?? '',
   };
 }
 
-/** Null without a birth time. */
+/**
+ * The planet that rules the rising sign, with that planet's own reading. Null without a
+ * birth time.
+ */
 export function readRuler(p: PersonChart): Reading | null {
   const ruler = p.chart.ruler;
-  if (!ruler) return null;
   const asc = p.chart.placements.asc;
+  if (!ruler || !asc.known) return null;
+  const planet = BODY_FACTS[ruler].name;
+  const lead = `${planet} rules ${SIGN_FACTS[asc.sign].name}, your rising sign, so ${planet} leads your chart.`;
+  const own = readPlacement(p, ruler, 'self');
   return {
     title: 'YOUR CHART RULER',
-    tradition: `${BODY_FACTS[ruler].name} rules ${SIGN_FACTS[asc.sign].name}, your rising sign.`,
-    affirmation: '',
-    smallThing: '',
+    tradition: own ? fitSentences(lead, own.tradition, LIMITS.tradition) : lead,
+    affirmation: own?.affirmation ?? '',
+    smallThing: own?.smallThing ?? '',
   };
 }
 
@@ -184,14 +301,15 @@ export function readSynastry(you: PersonChart, other: PersonChart, aspect: SynAs
   const vars = { name: other.name };
   const small = other.kind === 'partner' ? (t.smallThingPartner ?? t.smallThing) : t.smallThing;
   return {
-    title: aspectLine(aspect, ['Your', `${other.name}'s`]).toUpperCase(),
+    title:
+      `${kindName(aspect.kind)}: your ${shortName(aspect.a)}, their ${shortName(aspect.b)}`.toUpperCase(),
     tradition: fill(t.tradition, vars),
     affirmation: fill(t.affirmation, vars),
     smallThing: fill(small, vars),
   };
 }
 
-const TRANSIT_SMALL: Readonly<Record<string, SmallKind>> = {
+const TRANSIT_SMALL: Readonly<Record<Exclude<TransitPlanetId, 'saturn'>, SmallKind>> = {
   sun: 'outside',
   mercury: 'say',
   venus: 'connect',
@@ -201,24 +319,25 @@ const TRANSIT_SMALL: Readonly<Record<string, SmallKind>> = {
 const QUIET_SMALL = { fire: 'move', earth: 'tidy', air: 'connect', water: 'rest' } as const;
 const RETRO_ORDER: readonly RetroPlanet[] = ['mercury', 'venus', 'mars'];
 
+/** The kind of tonight's small thing: from the transit planet, or the Moon's element on a quiet sky. */
+function smallKind(transit: Transit | null, moonSign: SignId, day: number): SmallKind {
+  if (!transit) return QUIET_SMALL[SIGN_FACTS[moonSign].element];
+  if (transit.planet === 'saturn') return mod(day, 2) === 0 ? 'sleep' : 'tidy';
+  return TRANSIT_SMALL[transit.planet];
+}
+
 /** What tonight's screen says for this sky, this chart and this day number. */
 export function tonightReading(sky: Sky, you: PersonChart, day: number): TonightReading {
   const moonSign = sky.placements.moon.sign;
-  const phase = DAILY.phases[sky.phase] ?? { name: '', note: '' };
+  const phase = DAILY.phases[mod(sky.phase, 8)] ?? { name: '', note: '' };
   const transit = transits(sky, you.chart)[0] ?? null;
   const sun = signIndex(you.chart.placements.sun.sign);
-  const moonEl = SIGN_FACTS[moonSign].element;
-  const set = AFFIRMATIONS[moonEl];
-  const kind: SmallKind = !transit
-    ? QUIET_SMALL[moonEl]
-    : transit.planet === 'saturn'
-      ? day % 2 === 0
-        ? 'sleep'
-        : 'tidy'
-      : (TRANSIT_SMALL[transit.planet] ?? 'rest');
+  const set = AFFIRMATIONS[SIGN_FACTS[moonSign].element];
+  const kind = smallKind(transit, moonSign, day);
   const pool = SMALL_THINGS[kind];
-  const n = pool.length > 0 ? (day * 4 + sun) % pool.length : 0;
+  const n = mod(day * 4 + sun, pool.length);
   const retro = RETRO_ORDER.find((p) => sky.placements[p].retro) ?? null;
+  const vars = { name: you.name, natal: transit ? ASPECT_TEXT.noun[transit.natal] : '' };
   return {
     moonSign,
     phase: sky.phase,
@@ -227,15 +346,13 @@ export function tonightReading(sky: Sky, you: PersonChart, day: number): Tonight
     phaseNote: phase.note,
     transit,
     transitLine: transit
-      ? `${BODY_FACTS[transit.planet].name} ${ASPECT_TEXT.verb[transit.kind]} your ${ASPECT_TEXT.noun[transit.natal]}`
+      ? `${BODY_FACTS[transit.planet].name} ${ASPECT_TEXT.verb[transit.kind]} your ${vars.natal}`
       : '',
     transitText: transit
-      ? fill(DAILY.transit[transit.planet][transit.tone].tradition, {
-          natal: ASPECT_TEXT.noun[transit.natal],
-        })
-      : (DAILY.quiet[day % Math.max(1, DAILY.quiet.length)] ?? ''),
+      ? fill(DAILY.transit[transit.planet][transit.tone].tradition, vars)
+      : (DAILY.quiet[mod(day, DAILY.quiet.length)] ?? ''),
     retro: retro ? { planet: retro, text: DAILY.retro[retro] } : null,
-    affirmation: set[(day * 7 + sun) % Math.max(1, set.length)] ?? '',
+    affirmation: set[mod(day * 7 + sun, set.length)] ?? '',
     small: { id: `${kind}.${n}`, kind, text: pool[n] ?? '' },
   };
 }
@@ -245,6 +362,9 @@ export interface JournalPrompt {
   id: string;
   text: string;
 }
+
+/** An id's last part: a plain row number, so "1e1" or "" is not mistaken for one. */
+const INDEX = /^\d+$/;
 
 function promptSet(kind: string, key: string): readonly string[] | null {
   if (kind === 'phase' && (PHASE_GROUPS as readonly string[]).includes(key)) {
@@ -267,7 +387,7 @@ export function journalPrompt(sky: Sky, you: PersonChart, day: number): JournalP
   const key = natal ? moon.sign : phaseGroup(sky.phase);
   const set = promptSet(kind, key) ?? [];
   const sun = signIndex(you.chart.placements.sun.sign);
-  const n = set.length > 0 ? (((day * 5 + sun) % set.length) + set.length) % set.length : 0;
+  const n = mod(day * 5 + sun, set.length);
   return { id: `${kind}.${key}.${n}`, text: set[n] ?? '' };
 }
 
@@ -275,44 +395,56 @@ export function journalPrompt(sky: Sky, you: PersonChart, day: number): JournalP
 export function nextJournalPrompt(id: string): JournalPrompt {
   const [kind = '', key = '', n = ''] = id.split('.');
   const set = promptSet(kind, key);
-  if (!set || set.length === 0) return { id, text: '' };
-  const next = ((((Number(n) || 0) + 1) % set.length) + set.length) % set.length;
+  if (!set || set.length === 0 || !INDEX.test(n)) return { id, text: '' };
+  const next = mod(Number(n) + 1, set.length);
   return { id: `${kind}.${key}.${next}`, text: set[next] ?? '' };
 }
 
 /** A prompt's text by its id; empty for an unknown id. */
 export function journalPromptText(id: string): string {
   const [kind = '', key = '', n = ''] = id.split('.');
+  if (!INDEX.test(n)) return '';
   return promptSet(kind, key)?.[Number(n)] ?? '';
 }
 
 /** The text of a small thing by its id (`<kind>.<index>`); empty for an unknown id. */
 export function smallThingText(id: string): string {
-  const [kind, n] = id.split('.');
-  if (!(SMALL_KINDS as readonly string[]).includes(kind ?? '')) return '';
+  const [kind = '', n = '', extra] = id.split('.');
+  if (extra !== undefined || !INDEX.test(n)) return '';
+  if (!(SMALL_KINDS as readonly string[]).includes(kind)) return '';
   return SMALL_THINGS[kind as SmallKind][Number(n)] ?? '';
 }
 
-/** "Moon in Capricorn 14, 6th house" (the house is left out when unknown). */
+/**
+ * Where a body sits, without its name: "Capricorn 14 deg", then " R" when retrograde and
+ * ", 6th house" when the house is known. Empty for a placement that is not known.
+ * "deg" because the pixel font has no degree sign.
+ */
 export function placementLine(pl: Placement): string {
-  const base = `${BODY_FACTS[pl.body].name} in ${SIGN_FACTS[pl.sign].name} ${Math.floor(pl.degree)}`;
-  return pl.house > 0 ? `${base}, ${ORDINALS[pl.house - 1]} house` : base;
+  if (!pl.known) return '';
+  const house = ORDINALS[pl.house - 1];
+  return (
+    `${SIGN_FACTS[pl.sign].name} ${Math.floor(pl.degree)} deg` +
+    (pl.retro ? ' R' : '') +
+    (house ? `, ${house} house` : '')
+  );
 }
 
 /**
- * "Sun square Saturn", or with the two owners' names (a synastry aspect):
- * "Your Mars squares Sol's Moon".
+ * "Sun square Saturn (2.1)": the orb in degrees, to one decimal. With the two owners'
+ * names (a synastry aspect): "Your Mars squares Sol's Moon (2.1)".
  */
 export function aspectLine(a: Aspect, names?: readonly [string, string]): string {
   const an = BODY_FACTS[a.a].name;
   const bn = BODY_FACTS[a.b].name;
-  if (!names) return `${an} ${ASPECT_FACTS[a.kind].name.toLowerCase()} ${bn}`;
-  return `${names[0]} ${an} ${ASPECT_TEXT.verb[a.kind]} ${names[1]} ${bn}`;
+  const orb = `(${a.orb.toFixed(1)})`;
+  if (!names) return `${an} ${kindName(a.kind)} ${bn} ${orb}`;
+  return `${names[0]} ${an} ${ASPECT_TEXT.verb[a.kind]} ${names[1]} ${bn} ${orb}`;
 }
 
 /** `n` different unhelpful moves: the wrong options of a `do` question. */
 export function unhelpful(kind: Viewer, rng: Rng, n: number): string[] {
-  const pool = [...(kind === 'self' ? SCENARIOS.unhelpfulSelf : SCENARIOS.unhelpfulOther)];
+  const pool = [...new Set(kind === 'self' ? SCENARIOS.unhelpfulSelf : SCENARIOS.unhelpfulOther)];
   const out: string[] = [];
   while (out.length < n && pool.length > 0) {
     out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0] as string);
