@@ -1,5 +1,5 @@
 # T20 — The wheel, large and small
-Status: todo
+Status: done
 Wave: 2 · Depends on: T01, T06 · Blocks: T31, T32
 
 ## Goal
@@ -32,10 +32,10 @@ Everything else is read-only.
 Geometry: orientation with and without a birth time; fan-out keeps order, spacing ≥ 11 px and symmetric spread; the stellium case; hit-testing picks the nearest glyph and falls back to the sign. Drawing through a fake renderer or the test canvas: nothing is drawn for unknown placements; at most 8 lines. Wheelview through `createHeadlessGame()`: it reads focus from the card and survives a null card.
 
 ## Acceptance criteria
-- [ ] You looked at every wheel in the gallery (rule 12): glyphs are legible, nothing overlaps in the crowded chart, the bi-wheel's two rings are distinguishable
-- [ ] `drawWheel` at radius 100 costs under 1 ms a frame after the first (measure in the gallery or a test)
-- [ ] The mini wheel follows the card's focus in a running reading (`/?lesson=u1.1&mute`)
-- [ ] build, test, lint pass; committed
+- [x] You looked at every wheel in the gallery (rule 12): glyphs are legible, nothing overlaps in the crowded chart, the bi-wheel's two rings are distinguishable
+- [x] `drawWheel` at radius 100 costs under 1 ms a frame after the first (measure in the gallery or a test): 0.25 ms with 8 lines and a focus, 0.18 ms for the bi-wheel, 0.05 ms for the mini, measured by the gallery section in headless Chromium on the build Mac. Not measured on a phone
+- [x] The mini wheel follows the card's focus in a running reading (`/?lesson=u1.1&mute`): seen following Virgo, Aquarius and Capricorn. The stub question maker only makes zodiac cards, so body, aspect and pair focus were seen in the gallery and in tests, not in a running reading
+- [x] build, test, lint pass; committed (`npm run e2e` passes too)
 
 ## Out of scope
 The chart and pair screens (T31). The cast sequence (T32).
@@ -44,7 +44,37 @@ The chart and pair screens (T31). The cast sequence (T32).
 Reads `world.card`, `world.people`, `world.memory`. Listens to `cardShown`, `cardGraded`.
 
 ## Contract changes
-*(Filled in by the implementer.)*
+None to the contracts. `src/game/wheelview/index.ts` keeps `wheelviewModule` and adds exports (`wheelviewSpec`, `MINI_CX`, `MINI_CY`, `MINI_RADIUS`, `STEP_SECONDS`). `src/ui/wheel.ts` and `src/ui/wheelGeometry.ts` are new; neither is exported from `src/ui/index.ts` (import them from their files, as with the stepper).
+
+Where `WheelSpec` differs from the ticket's sketch:
+- `chart` may be `null`: the bare zodiac, Aries at 9 o'clock, no glyphs.
+- `focus` is `{ bodies?, otherBodies?, sign?, aspect? }` and `focus.aspect` is an `Aspect` object (the line to keep bright), not an `AspectId`. It is drawn even when `aspects` does not list it.
+- `slot` and `otherSlot` are slot numbers (`PersonChart.slot`), looked up in `SLOT_TINTS`. On a bi-wheel `tints` is ignored.
+- Added: `signs?: 'all' | 'near' | 'none'`, `only?` and `otherOnly?` (draw only these bodies).
+- `mini` defaults to true under radius 60.
+- Also exported: `castCount(progress, total)`, `focusColor(t)`, `dimmed(color)`, `wheelCacheSize()`, `MAX_ASPECT_LINES`.
 
 ## Notes
-*(Filled in by the implementer.)*
+**For T31 and T32**
+- `drawWheel(r, spec)` and `wheelHit(spec, x, y)` take the same coordinates: playfield px, as the renderer's own primitives do. Keep one spec object and change its fields; a frame then allocates nothing. Pass palette colors as tints.
+- A spec's `aspects` are drawn only if given: pass `chart.aspects` on My Chart and `synastry(a, b)` on the pair screen. On a bi-wheel an aspect's `a` is a body of `chart` and `b` of `other`, as `synastry` returns them.
+- The cast: `progress` 0 to 0.5 sweeps the rings, signs and house numbers in clockwise from 9 o'clock (the disc is there from the start); 0.5 to 1 brings the planets in `BODIES` order, skipping unknown ones. `castCount(progress, 13)` says how many have landed, for timing `drop`. T32 wants 2.4 s of rings and then a planet every 0.15 s: that is `progress = t < 2.4 ? t / 4.8 : 0.5 + (t - 2.4) / (13 * 0.15) / 2`. Aspect lines and focus are held back until `progress` is 1.
+- `wheelHit` returns a sign only on the band itself; the empty middle is `null`.
+
+**Calls I made**
+- The static cache holds the disc, the two rings, the spokes and the sign glyphs. House numbers are drawn each frame instead (twelve small texts on a patch of disc) so that a fanned glyph's tick passes behind a number rather than through it.
+- Dimming is a mix toward the disc color at 60%, not canvas alpha, so the sky never shows through the wheel. The disc itself does not dim. Every dimmed color is cached, so the set of baked glyph sheets stays small.
+- The focus ring is a 13 px ring that steps `GOLD.base`, `light`, `hot`, `light` over 1.6 s. A focused sign gets its band segment outlined in the same color, and its glyph in the ramp's `hot` step.
+- Ticks are `NIGHT.hot`, not a glyph color: in `DUSK.light` they read as part of a dim glyph. A glyph at its true position keeps a 3 px stub at the band's inner edge on the large wheel and nothing on the mini wheel or on a bi-wheel's inner ring. A glyph that was fanned aside always has a line to its true position (on a bi-wheel's inner ring the line ends in the gap between the rings).
+- Aspect lines on a single wheel run between the bodies' true positions on an inner circle; a conjunction is a short gold arc on that circle. On a bi-wheel they run glyph to glyph, stopping 6 px short of each. "Over half orb" uses `ORBS.natal` (plus the luminary bonus) or `ORBS.synastry`; a pair whose orbs were widened is judged against the unwidened table.
+- Retrograde marks sit 8 px inside their glyph (toward the centre), where a fanned neighbour can't be.
+- Mini wheel signs: all twelve on the bare zodiac; on a chart only the focused sign and its two neighbours, and none when the card names no sign.
+- A pair's mini wheel shows only the two bodies in question and the line between them (or each person's Sun, Moon and rising when the card names no body). Two full rings at 88 px are a tangle: the gallery keeps one to show why.
+- Before the first card the mini wheel shows the player's chart with nothing in focus. A focus on a person who is not in `world.people` falls back to the bare zodiac.
+- Tints: a body with no items (everything, under the stub question maker) keeps `PAPER.light`. After a right answer the focused glyphs show one step brighter (through one half-way color, over 0.4 s) until the next card, which reads memory again. A pair's wheel uses slot colors and does not step.
+- Under radius 60 a wheel is laid out as the mini is. A full chart on a mini wheel fits (13 glyphs on a 170 px ring), with little to spare.
+
+**Not verified**
+- Nothing was looked at on a phone, and the frame cost is a desktop number.
+- A no-allocation frame is by construction (scratch objects, cached layouts and colors), not measured with a profiler.
+- The mini wheel beside Vesper and her bubble: T26 is not built, so the reading layout was only seen with the stub card view.
