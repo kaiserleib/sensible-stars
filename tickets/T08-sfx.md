@@ -1,5 +1,5 @@
 # T08 — Sound effects
-Status: todo
+Status: done
 Wave: 1 · Depends on: T00 · Blocks: T28
 
 ## Goal
@@ -26,9 +26,9 @@ Everything else is read-only.
 The preset test: every id above exists and no others; each preset's duration and peak gain are within the bounds above (compute from the preset data as the existing test does).
 
 ## Acceptance criteria
-- [ ] The fifteen ids exist; `tests/ids.test.ts` still passes
-- [ ] You auditioned them if you could; if not, say plainly in Notes that no one has heard them (the user will)
-- [ ] build, test, lint pass; committed
+- [x] The fifteen ids exist; `tests/ids.test.ts` still passes (seventeen: the list in Requirements and `docs/design.md` has seventeen, and all are present)
+- [ ] You auditioned them if you could; if not, say plainly in Notes that no one has heard them (the user will). **Not auditioned: no one has heard these sounds.** See Notes.
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 Music (T09). Deciding when each plays (T28, T26, T30).
@@ -37,7 +37,20 @@ Music (T09). Deciding when each plays (T28, T26, T30).
 None.
 
 ## Contract changes
-*(Filled in by the implementer.)*
+None. `SFX_IDS` and `SfxId` now name the seventeen ids in `docs/design.md`; the scaffold's `catch`, `hit` and `game_over` are gone (nothing in `src`, `tests`, `tools` or `e2e` played them). `SFX_LIMITS` lost its `catch` entry and gained `breath_in`, `breath_out` and `cast` (one voice at a time each).
 
 ## Notes
-*(Filled in by the implementer.)*
+- **No one has heard these sounds.** They were written by an agent with no ears, from the numbers. What was checked: the preset test (ids, durations, worst-case summed envelope peaks, intervals), and a headless Chromium run of `tools/audio.html?mute` that pressed all seventeen buttons and played `drop` ten times at rising pitch with no Web Audio errors or warnings and no limiter refusals. Audition them at `/tools/audio.html` and expect to retune by ear, most likely `hm`, `candle`, the breaths and `cast`, whose levels were set by rule, not by listening.
+- The ticket says "seventeen" in the Goal and "fifteen" in the acceptance box; the id list has seventeen, which is what was built and what the test demands.
+- Loudness is measured in the test as the worst-case sum of every layer's envelope (all in phase), sampled every 0.5 ms, using the same envelope maths as `sfx.ts`. Peaks: `chime` 0.22, `chime_hi` 0.21, `close_book` 0.21, `kept` 0.18, `shimmer` 0.16, `drop` 0.15, `ui_confirm` 0.14 (the scaffold's was 0.24, the ceiling), `ui_back` 0.11, `ui_move` 0.10, `page` 0.10, `cast` 0.085, `star` 0.08, `hm` 0.08, `candle` 0.08, `tick` 0.08, breaths 0.036. That is gain, not perceived loudness: noise and low sines read quieter than a bell at the same gain, so `hm` (186 Hz) may be close to silent on a phone speaker. It has a triangle layer and a 360 Hz partial for that reason; if it still vanishes, raise the partial before the fundamental.
+- The envelope format decays exponentially to near silence (about -64 dB) over `decay`, so the bells' "0.35 s decay" is the written decay time; the audible ring is shorter than that. If the chime sounds clipped, give the bell a little `sustain` and `release` instead of a longer decay.
+- No preset uses a square wave at all, which satisfies "no hard square above 1.5 kHz" with room; the test still checks the rule so a later retune cannot break it.
+- The breaths sit at D4 to E4 (294 to 330 Hz), not lower, with a very faint octave on top, because a sine much below that does not come out of a phone speaker. The in-breath ends on the note the out-breath starts on.
+- `chime_hi`'s third note is the octave above its first (a fourth above its second).
+- `drop` is 0.12 s and plays under the default limiter (3 voices, 30 ms apart): ten in a row need to be at least 30 ms apart, which T32's cast should easily be. `voicePitch` clamps `pitch` to 0.25 to 8.
+- `cast` rises an octave, G3 to G4, over 2.4 s. If the `drop`s should land in tune with it, pitch them from a C5 base (`drop` is C5 at pitch 1) along G major or pentatonic steps; that is T32's call.
+- `tools/audio.ts` needed no change: it lists `SFX_IDS`.
+
+### Follow-ups
+- T28, T26, T30, T32, T39: play these ids; `tests/ids.test.ts` turns strict in T34 and will then fail for any id nothing plays.
+- The user: listen to all seventeen on a phone, not only on headphones.
