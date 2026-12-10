@@ -6,6 +6,7 @@ import {
   rotFlashSheet,
   rotSheet,
   rotationBucket,
+  tintSheet,
   type CompiledSprite,
 } from './spriteCache';
 
@@ -101,7 +102,7 @@ export class CanvasRenderer implements Renderer {
       ox = c.rox;
       oy = c.roy;
     } else {
-      img = flash ? flashSheet(c) : c.sheet;
+      img = flash ? flashSheet(c) : opts?.tint ? tintSheet(c, opts.tint) : c.sheet;
       w = c.w;
       h = c.h;
       sx = f * w;
