@@ -193,7 +193,7 @@ export const INNER_PERSONAL: Readonly<Record<Personal, Readonly<Record<SignId, I
         'You love generously and out loud: big gestures, loyalty, celebration. You give praise freely, and you glow when affection is shown where others can see it.',
       traditionOther:
         '{name} is generous and loyal in love, and likes it to show. Notice how {name} brightens at a compliment paid in company.',
-      affirmation: 'I am loved on the quiet days too.',
+      affirmation: 'My affection counts when nobody is watching it.',
       smallThing:
         'Give one specific compliment today to someone who is not expecting it, and ask for nothing back.',
       care: 'Tell {name} what you admire, specifically, and now and then in front of other people.',
@@ -325,7 +325,7 @@ export const INNER_PERSONAL: Readonly<Record<Personal, Readonly<Record<SignId, I
       tradition:
         'You act with your whole heart and you like it to be seen. Pride in doing things well drives you, you lead warmly, and when you are angry it is loud and honest.',
       traditionOther:
-        '{name} goes at things wholeheartedly and takes disrespect hard. A big voice from {name} is usually hurt pride, said out loud.',
+        '{name} goes at things wholeheartedly and takes disrespect hard. A big voice from {name} is usually hurt pride. "Not so loud" is fair to say.',
       affirmation: 'I can be wrong in front of people and be fine.',
       smallThing:
         'Take three slow breaths when your pride is stung today, then say "that hurt" and nothing bigger.',

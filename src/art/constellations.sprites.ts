@@ -209,7 +209,8 @@ function star(g: Grid, st: ConstellationStar, ch: string, core: string): void {
 
 const text = (g: Grid): string => g.map((r) => r.join('')).join('\n');
 
-const PAL = { d: GOLD.dark, l: GOLD.light, h: GOLD.hot, e: DUSK.dark };
+// An unearned one sits on a window, whose fill is as dark as `DUSK.dark`: a step up reads as a slot.
+const PAL = { d: GOLD.dark, l: GOLD.light, h: GOLD.hot, e: DUSK.base };
 
 for (const id of CONSTELLATION_IDS) {
   const g = blank();

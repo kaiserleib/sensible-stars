@@ -74,12 +74,12 @@ describe('courseModel', () => {
     expect(m.units[1]!.earned).toBe(true);
     expect(m.units[1]!.sprite).toBe('con_u2');
     expect(m.units[1]!.constellation).toBe('The Hearth');
-    expect(states(m, 3)).toEqual(['done', 'open', 'locked', 'locked']);
+    expect(states(m, 3)).toEqual(['done', 'open', 'locked', 'locked', 'locked']);
     expect(m.units[2]!.earned).toBe(false);
     expect(m.units[3]!.open).toBe(false);
     expect(nextUp(m)).toBe('u3.2');
     expect(findNode(m, 'u1.1')?.best).toBe(9);
-    expect(unitProgress(m.units[2]!)).toBe('1 of 3 lessons');
+    expect(unitProgress(m.units[2]!)).toBe('1 of 4 lessons');
   });
 
   it('everything passed: every constellation, Stargazing open and next up', () => {

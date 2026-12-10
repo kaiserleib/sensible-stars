@@ -44,9 +44,8 @@ const teachCards = [
 ];
 
 describe('houses, aspects, teach cards, sky facts', () => {
-  it('has no STUB left and repeats no string anywhere', () => {
+  it('repeats no string anywhere', () => {
     const all = [HOUSES, ASPECT_TEXT, TEACH, SKY_FACTS].flatMap(strings);
-    expect(all.filter((s) => s.startsWith('STUB'))).toEqual([]);
     expect(repeats(all)).toEqual([]);
   });
 

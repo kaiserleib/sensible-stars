@@ -44,7 +44,7 @@ Prefixes (all listed in `SPRITE_PREFIXES` in `tests/ids.test.ts`): `gl`, `gp`, `
 | `vesper_calm`, `vesper_pleased`, `vesper_thinking`, `vesper_sleepy` | 32×32 | 2 each (a slow wing-and-blink idle, 1.2 s a frame) | Vesper from the chest up: pale green wings with long tails cropped by the frame, feathery antennae, round reading glasses, a plum cardigan, a mug in `PAPER`. Pleased: eyes closed in a smile, antennae up. Thinking: looking up, a hand to her chin. Sleepy: eyes half shut, steam off the mug |
 | `vesper_full` | 48×56 | 2 | The whole of her, for the title and onboarding: wings spread, tails trailing |
 | `con_u1` … `con_u8`, `con_p1`, `con_p2` | 24×24 | 1 | Constellations: 5 to 8 stars (`GOLD.light`, 1–2 px) joined by 1 px `GOLD.dark` lines. u1 Lamp, u2 Hearth, u3 Calendar, u4 Letter, u5 House, u6 Bridge, u7 Mountain, u8 Weathervane, p1 Knot, p2 Two Lanterns |
-| `con_empty` | 24×24 | 1 | The same slot before it is earned: a few `DUSK.dark` dots |
+| `con_empty` | 24×24 | 1 | The same slot before it is earned: a few `DUSK.base` dots (a step brighter than a window's fill, so the slot shows) |
 | `icon_candle`, `icon_candle_out` | 7×11 | 1 | Checkpoint misses left: lit, and snuffed with a wisp |
 | `icon_pause` | 7×7 | 1 | HUD (in the scaffold) |
 | `icon_s0` … `icon_s5` | 5×5 | 1 | An item's strength: an empty dot growing to a full gold star |

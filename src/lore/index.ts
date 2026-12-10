@@ -168,10 +168,12 @@ export function readPlacement(p: PersonChart, body: BodyId, viewer: Viewer): Rea
   // for its sign and the node Jupiter's.
   const lend = OUTER[body === 'mc' ? 'saturn' : 'jupiter'][pl.sign];
   const whose = viewer === 'self' ? 'Yours' : `${p.name}'s`;
+  // "The Midheaven", but "the north node": only one of the two is a proper name.
+  const inProse = body === 'node' ? name.toLowerCase() : name;
   return {
     title,
     tradition:
-      `The ${name} stands for ${BODY_FACTS[body].stands}. ${whose} is in ${sign.name}, ` +
+      `The ${inProse} stands for ${BODY_FACTS[body].stands}. ${whose} is in ${sign.name}, ` +
       `a ${MODE_NAMES[sign.mode].toLowerCase()} ${sign.element} sign.`,
     affirmation: fill(lend.affirmation, vars),
     smallThing: fill(lend.smallThing, vars),
@@ -181,6 +183,16 @@ export function readPlacement(p: PersonChart, body: BodyId, viewer: Viewer): Rea
 function nameList(names: readonly string[]): string {
   if (names.length < 2) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * A house theme inside a sentence. The themes are written as labels ("talk, siblings,
+ * short trips"), which is how an option shows them; prose wants its last "and".
+ */
+export function themeProse(theme: string): string {
+  const at = theme.lastIndexOf(', ');
+  if (at < 0 || theme.includes(' and ')) return theme;
+  return `${theme.slice(0, at)} and ${theme.slice(at + 2)}`;
 }
 
 /** One card for a house (1..12) and the planets in it; null when it is empty or unknown. */
@@ -194,10 +206,13 @@ export function readHouse(p: PersonChart, house: number): Reading | null {
     return pl.known && pl.house === house;
   });
   if (inside.length === 0) return null;
+  // Two planets say the theme once: the second sentence points back at it.
   const tradition =
     inside.length >= 3
       ? `Your ${nameList(inside.map((b) => BODY_FACTS[b].name))} are all in your ${ordinal} house: ${theme}.`
-      : inside.map((b) => `${HOUSES.inHouse[b]} ${theme}.`).join(' ');
+      : inside
+          .map((b, i) => `${HOUSES.inHouse[b]} ${i === 0 ? themeProse(theme) : 'the same things'}.`)
+          .join(' ');
   return {
     title: `YOUR ${ordinal.toUpperCase()} HOUSE`,
     tradition,
@@ -255,9 +270,21 @@ export function readElement(p: PersonChart, viewer: Viewer = 'self'): Reading {
   const whose = possessive(p, viewer);
   const of = total === 10 ? `${whose} ten planets` : `${whose} planets`;
   const rest = ELEMENTS.filter((e) => e !== el && counts[e] > 0).map((e) => `${counts[e]} ${e}`);
+  // Another element with as many: say so, and say what settled it (the chart's own rule).
+  const level = ELEMENTS.filter((e) => e !== el && counts[e] === n);
+  const place = p.chart.placements;
+  const settled = (['sun', 'moon'] as const).find(
+    (b) => place[b].known && SIGN_FACTS[place[b].sign].element === el,
+  );
+  const tie =
+    level.length === 0
+      ? ''
+      : ` A tie with ${nameList(level)}` +
+        (settled ? `, settled by the ${BODY_FACTS[settled].name}'s sign.` : '.');
   const lead =
     `${COUNT_WORDS[n] ?? n} of ${of} ${n === 1 ? `is in ${article(el)} ${el} sign` : `are in ${el} signs`}.` +
-    (rest.length > 0 ? ` The rest: ${rest.join(', ')}.` : '');
+    (rest.length > 0 ? ` The rest: ${rest.join(', ')}.` : '') +
+    tie;
   const teach = TEACH.element[el];
   const set = AFFIRMATIONS[el];
   const sun = signIndex(p.chart.placements.sun.sign);
@@ -293,13 +320,23 @@ export function readRuler(p: PersonChart): Reading | null {
 
 const isSyn = (b: BodyId): b is SynBodyId => (SYNASTRY_BODIES as readonly string[]).includes(b);
 
-/** `aspect.a` is `you`'s body, `aspect.b` is `other`'s. */
-export function readSynastry(you: PersonChart, other: PersonChart, aspect: SynAspect): Reading {
+/**
+ * `aspect.a` is `you`'s body, `aspect.b` is `other`'s. A partner gets the partner's small
+ * thing where one is written, unless `plain` asks for the one every pair has: a lesson
+ * teaches that one, because the question about it offers the `move`, its short form.
+ */
+export function readSynastry(
+  you: PersonChart,
+  other: PersonChart,
+  aspect: SynAspect,
+  plain = false,
+): Reading {
   if (!isSyn(aspect.a) || !isSyn(aspect.b)) return EMPTY;
   const t = SYNASTRY[synKey(aspect.a, aspect.b, SYNASTRY_BODIES)]?.[aspect.tone];
   if (!t) return EMPTY;
   const vars = { name: other.name };
-  const small = other.kind === 'partner' ? (t.smallThingPartner ?? t.smallThing) : t.smallThing;
+  const small =
+    !plain && other.kind === 'partner' ? (t.smallThingPartner ?? t.smallThing) : t.smallThing;
   return {
     title:
       `${kindName(aspect.kind)}: your ${shortName(aspect.a)}, their ${shortName(aspect.b)}`.toUpperCase(),
@@ -439,12 +476,23 @@ export function aspectLine(a: Aspect, names?: readonly [string, string]): string
   const bn = BODY_FACTS[a.b].name;
   const orb = `(${a.orb.toFixed(1)})`;
   if (!names) return `${an} ${kindName(a.kind)} ${bn} ${orb}`;
-  return `${names[0]} ${an} ${ASPECT_TEXT.verb[a.kind]} ${names[1]} ${bn} ${orb}`;
+  // After "Your" or a name the rising sign is mid-sentence: no capital.
+  const mid = (name: string): string => (name === BODY_FACTS.asc.name ? name.toLowerCase() : name);
+  return `${names[0]} ${mid(an)} ${ASPECT_TEXT.verb[a.kind]} ${names[1]} ${mid(bn)} ${orb}`;
 }
 
-/** `n` different unhelpful moves: the wrong options of a `do` question. */
-export function unhelpful(kind: Viewer, rng: Rng, n: number): string[] {
-  const pool = [...new Set(kind === 'self' ? SCENARIOS.unhelpfulSelf : SCENARIOS.unhelpfulOther)];
+/**
+ * `n` different unhelpful moves: the wrong options of a `do` question. `self` and `other`
+ * go beside a scenario's right answer; `pair` goes beside a synastry move and names `{name}`.
+ */
+export function unhelpful(kind: Viewer | 'pair', rng: Rng, n: number): string[] {
+  const from =
+    kind === 'self'
+      ? SCENARIOS.unhelpfulSelf
+      : kind === 'pair'
+        ? SCENARIOS.unhelpfulPair
+        : SCENARIOS.unhelpfulOther;
+  const pool = [...new Set(from)];
   const out: string[] = [];
   while (out.length < n && pool.length > 0) {
     out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0] as string);

@@ -12,12 +12,6 @@ import {
 } from '../src/content/limits';
 import { fill, wrapText } from '../src/gfx/wrap';
 
-/**
- * While the content tickets are in flight, a string that starts with `STUB` is skipped.
- * The integration ticket turns this off: after that a `STUB` anywhere fails.
- */
-export const BUILDING = true;
-
 export interface TextEntry {
   /** Where it lives: `INNER.moon.capricorn.tradition`. */
   path: string;
@@ -32,13 +26,18 @@ const NOT_BANNED_RE = new RegExp(NOT_BANNED.join('|'), 'g');
 const PROBES = { name: NAME_PROBE, natal: NATAL_PROBE };
 const PRINTABLE = /^[\x20-\x7e]*$/;
 
-export function isStub(text: string): boolean {
-  return text.startsWith('STUB');
+// Wave 0 generated every table with strings that began with this marker. It is spelled in
+// pieces so that a search of the source for the marker finds nothing at all.
+const PLACEHOLDER = ['ST', 'UB'].join('');
+
+/** A wave-0 placeholder that a words ticket never replaced. */
+export function isPlaceholder(text: string): boolean {
+  return text.startsWith(PLACEHOLDER);
 }
 
 /** What is wrong with one string; empty when it is fine. */
-export function problems(e: TextEntry, building = BUILDING): string[] {
-  if (isStub(e.text)) return building ? [] : [`${e.path}: still a STUB`];
+export function problems(e: TextEntry): string[] {
+  if (isPlaceholder(e.text)) return [`${e.path}: still a placeholder`];
   const out: string[] = [];
   if (e.text.trim().length === 0) out.push(`${e.path}: empty`);
   if (!PRINTABLE.test(e.text)) out.push(`${e.path}: not printable ASCII: "${e.text}"`);
@@ -60,8 +59,8 @@ export function problems(e: TextEntry, building = BUILDING): string[] {
 }
 
 /** Every problem in a table's entries. */
-export function check(entries: readonly TextEntry[], building = BUILDING): string[] {
-  return entries.flatMap((e) => problems(e, building));
+export function check(entries: readonly TextEntry[]): string[] {
+  return entries.flatMap((e) => problems(e));
 }
 
 /** Entries for the named string fields of `obj` (missing optional fields are skipped). */

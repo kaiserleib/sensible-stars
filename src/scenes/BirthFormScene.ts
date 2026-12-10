@@ -622,7 +622,7 @@ export class BirthFormScene extends MenuScene {
         const s = entry.s;
         const dir = inside(s.minus, e.x, e.y) ? -1 : inside(s.plus, e.x, e.y) ? 1 : 0;
         if (dir === 0) continue;
-        input.releaseStick();
+        input.claimPress();
         s.pointerDown(e.x, e.y);
         this.held = entry;
         this.heldDir = dir;

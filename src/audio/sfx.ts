@@ -17,6 +17,15 @@ const durations = new Map<string, number>();
 for (const [id, p] of Object.entries(SFX)) durations.set(id, presetDuration(p));
 const warned = new Set<string>();
 
+/** A sounding layer of a preset that can be stopped early (`stop`). */
+interface Held {
+  src: AudioScheduledSourceNode;
+  gain: AudioParam;
+  end: number;
+}
+// Only the long one-voice presets (the cast's rise, the breaths) are worth keeping hold of.
+const held = new Map<string, Held[]>();
+
 // Keeps hard-panned sounds from vanishing out of one earbud.
 const PAN_WIDTH = 0.7;
 
@@ -42,6 +51,7 @@ function scheduleVoice(
   pitchMul: number,
   track: number,
   out: AudioNode,
+  keep?: Held[],
 ) {
   const { ctx } = m;
   const attack = Math.max(v.attack ?? 0, 0.001);
@@ -116,6 +126,7 @@ function scheduleVoice(
   if (v.wave === 'noise') (src as AudioBufferSourceNode).start(start, Math.random() * 0.9);
   else src.start(start);
   src.stop(end + 0.02);
+  keep?.push({ src, gain: g, end });
   return src;
 }
 
@@ -148,6 +159,13 @@ export function play(id: string, opts?: PlayOpts): boolean {
     out = panner;
   }
 
+  // A preset with a voice limit of its own is long: remember its layers so it can be stopped.
+  let keep: Held[] | undefined;
+  if (limits) {
+    keep = held.get(id)?.filter((h) => h.end > now) ?? [];
+    held.set(id, keep);
+  }
+
   const pitch = clampPitch(opts?.pitch);
   // A hair of lookahead so every layer of a preset lands on the same sample.
   const t0 = now + 0.005;
@@ -158,7 +176,7 @@ export function play(id: string, opts?: PlayOpts): boolean {
     for (let r = 0; r < reps; r++) {
       const start = t0 + (v.delay ?? 0) + r * (v.repeatRate ?? 0);
       const track = v.wave === 'noise' ? 1 : pitch;
-      const src = scheduleVoice(m, v, start, voicePitch(v, pitch, r), track, out);
+      const src = scheduleVoice(m, v, start, voicePitch(v, pitch, r), track, out, keep);
       const end = start + voiceLength(v);
       if (end > lastEnd) {
         lastEnd = end;
@@ -171,6 +189,32 @@ export function play(id: string, opts?: PlayOpts): boolean {
     last.onended = () => p.disconnect();
   }
   return true;
+}
+
+/**
+ * Fades out whatever is still sounding of a long preset (one listed in `SFX_LIMITS`) over
+ * `fade` seconds, and frees its voice. Nothing happens for other ids or when it is silent:
+ * a skipped animation calls this so its sound doesn't play on under what follows.
+ */
+export function stop(id: string, fade = 0.12): void {
+  const m = getMixer();
+  const list = held.get(id);
+  if (!m || !list || list.length === 0) return;
+  const now = m.ctx.currentTime;
+  for (const h of list) {
+    if (h.end <= now) continue;
+    const at = h.gain.value;
+    h.gain.cancelScheduledValues(now);
+    h.gain.setValueAtTime(at, now);
+    h.gain.linearRampToValueAtTime(0, now + fade);
+    try {
+      h.src.stop(now + fade + 0.02);
+    } catch {
+      // Already stopped.
+    }
+  }
+  list.length = 0;
+  limiter.release(id, now + fade);
 }
 
 const scratch: PlayOpts = { pan: 0, pitch: 1 };

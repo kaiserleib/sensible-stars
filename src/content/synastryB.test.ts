@@ -49,10 +49,6 @@ describe('SYNASTRY_B', () => {
     expect(entries).toHaveLength(42);
   });
 
-  it('has no STUB strings', () => {
-    expect(JSON.stringify(SYNASTRY_B)).not.toContain('STUB');
-  });
-
   it('shares no string between entries', () => {
     const all = entries.flatMap(({ reading }) =>
       [

@@ -24,7 +24,13 @@ export function resumeAudio(): void {
   resume();
   music.setPaused(false);
 }
-export { activeVoices, play as playSfx, playAt as playSfxAt, type PlayOpts } from './sfx';
+export {
+  activeVoices,
+  play as playSfx,
+  playAt as playSfxAt,
+  stop as stopSfx,
+  type PlayOpts,
+} from './sfx';
 export { SFX_IDS, type SfxId } from './presets';
 export { SONG_IDS } from './songs';
 export { currentSong, fadeTo, playSong, stop as stopMusic } from './music';

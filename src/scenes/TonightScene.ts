@@ -4,7 +4,6 @@ import { TONIGHT_ID } from '../content/course';
 import { pickLineAvoiding } from '../content/vesper';
 import { XP } from '../content/xp';
 import { SIGN_FACTS } from '../content/zodiac';
-import { flags } from '../debug/flags';
 import type { ScenePointer } from '../engine/scene';
 import { createRng } from '../engine/rng';
 import { tonightSpec } from '../game/quiz';
@@ -25,7 +24,6 @@ import {
   type Small,
 } from '../meta';
 import { pageFor } from '../meta/journalStore';
-import { fixturePeople } from '../sim/fixtures';
 import type { PersonChart } from '../sim/types';
 import {
   BANDS_PAPER,
@@ -143,9 +141,7 @@ export class TonightScene extends MenuScene {
     const resumed = resumeDay === day;
     resumeDay = null;
 
-    let people = peopleCharts();
-    // `?scene=tonight` on a save with no player still has a night to look at (dev only).
-    if (!people.some((p) => p.id === 0) && flags.scene === 'tonight') people = fixturePeople();
+    const people = peopleCharts();
     const you: PersonChart | undefined = people.find((p) => p.id === 0);
     if (!you) {
       this.reading = null;
@@ -271,10 +267,21 @@ export class TonightScene extends MenuScene {
         );
         return;
       }
-      case 'review':
+      case 'review': {
         sfx('ui_confirm');
-        this.leave(() => flow.launch({ lessonId: TONIGHT_ID, onDone: () => flow.tonight() }));
+        const day = this.day;
+        this.leave(() =>
+          flow.launch({
+            lessonId: TONIGHT_ID,
+            // Back to the last page, as from the journal: not to the Moon all over again.
+            onDone: () => {
+              resumeDay = day;
+              flow.tonight();
+            },
+          }),
+        );
         return;
+      }
       case 'done':
         sfx('ui_confirm');
         this.leave(() => flow.title());

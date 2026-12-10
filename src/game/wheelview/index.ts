@@ -13,7 +13,7 @@ import { ASPECT_FACTS } from '../../content/zodiac';
 import { mix, STRENGTH_TINTS } from '../../gfx/palette';
 import type { Renderer } from '../../gfx/renderer';
 import type { Card, CardFocus, PersonChart } from '../../sim/types';
-import type { World } from '../../sim/world';
+import type { System, World } from '../../sim/world';
 import { drawWheel, type WheelSpec, type WheelTints } from '../../ui/wheel';
 import type { GameModule } from '../module';
 import { itemBody, personItems } from '../quiz';
@@ -53,6 +53,8 @@ interface View {
   level: Int8Array;
   /** `world.time` of a right answer whose step up is showing, or -1. */
   gradedAt: number;
+  /** That step up has not had its sound yet. */
+  starDue: boolean;
 }
 
 // Per world: tests and tools build many.
@@ -82,6 +84,7 @@ function createView(): View {
     },
     level: new Int8Array(BODIES.length).fill(-1),
     gradedAt: -1,
+    starDue: false,
   };
 }
 
@@ -142,6 +145,7 @@ function rebuild(v: View, w: World, card: Card | null, f: CardFocus): void {
   v.dirty = false;
   v.has = true;
   v.gradedAt = -1;
+  v.starDue = false;
   s.chart = person ? person.chart : null;
   s.other = other ? other.chart : null;
   s.slot = person ? person.slot : 0;
@@ -206,9 +210,33 @@ function init(w: World): void {
     v.dirty = true;
   });
   w.events.on('cardGraded', (e) => {
-    if (e.right && !v.spec.other) v.gradedAt = w.time;
+    if (e.right && !v.spec.other) {
+      v.gradedAt = w.time;
+      v.starDue = true;
+    }
   });
 }
+
+/** Whether a right answer now would brighten a glyph: a focused body below the top tint. */
+function brightens(v: View): boolean {
+  const bodies = v.spec.focus.bodies;
+  for (let k = 0; k < bodies.length; k++) {
+    const level = v.level[BODIES.indexOf(bodies[k] as BodyId)] as number;
+    if (level >= 0 && level < TOP) return true;
+  }
+  return false;
+}
+
+/** One small bell as the glyph changes color, a moment after the answer's own chime. */
+const starSystem: System = {
+  name: 'wheelview',
+  update(w) {
+    const v = views.get(w);
+    if (!v || !v.starDue || w.time - v.gradedAt < STEP_SECONDS / 2) return;
+    v.starDue = false;
+    if (v.gradedAt >= 0 && brightens(v)) w.events.emit('sfx', { id: 'star', x: MINI_CX });
+  },
+};
 
 function draw(w: World, r: Renderer): void {
   const v = views.get(w);
@@ -231,5 +259,6 @@ export function wheelviewSpec(w: World): Readonly<WheelSpec> | null {
 export const wheelviewModule: GameModule = {
   name: 'wheelview',
   init,
+  systems: [starSystem],
   layers: [{ name: 'wheelview', z: 20, draw }],
 };

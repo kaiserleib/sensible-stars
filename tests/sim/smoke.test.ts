@@ -4,9 +4,8 @@ import { fixtureCheckpoint } from '../../src/sim/fixtures';
 import { godBot, idleBot, quizBot, SKILLS, type Bot } from './bots';
 import { createSimWorld, EVENT_TYPES, runSim } from './harness';
 
-// Short runs that stay in the default suite. STUB expectations (the director is the
-// wave-0 stand-in: questions only, drawn uniformly): the integration ticket rewrites
-// them for the real director and adds the long ones.
+// Short runs on the fixture people that stay quick. The whole course, every chart and the
+// balance numbers are in playthrough.test.ts and balance.test.ts.
 describe('headless runs', () => {
   it('starts a world the way GameScene does', () => {
     const w = createSimWorld('smoke', { spec: fixtureCheckpoint(), startT: 5 });

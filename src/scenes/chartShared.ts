@@ -209,7 +209,7 @@ export abstract class WheelScreen extends MenuScene {
   }
 
   override onPointer(e: ScenePointer): void {
-    if (e.type === 'down') input.releaseStick();
+    if (e.type === 'down') input.claimPress();
     if (this.blocked()) {
       if (e.type === 'up') this.dismiss();
       return;

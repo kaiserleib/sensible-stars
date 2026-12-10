@@ -86,7 +86,7 @@ export abstract class MenuScene implements UiScene {
   onPointer(e: ScenePointer): void {
     // The press that lands on a menu also started the stick (and queued an action);
     // it must not carry into the game.
-    if (e.type === 'down') input.releaseStick();
+    if (e.type === 'down') input.claimPress();
     this.menu.pointer(e);
   }
 

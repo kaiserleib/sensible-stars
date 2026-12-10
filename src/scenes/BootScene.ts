@@ -1,53 +1,11 @@
 import type { Scene } from '../engine/scene';
 import type { Renderer } from '../gfx/renderer';
-import type { Place } from '../astro/types';
-import { flags, type DebugSaveId, type DebugSceneId } from '../debug/flags';
-import { isOnboarded, loadSave, setDayOverride, useMemorySave, type SaveData } from '../meta';
+import { flags, type DebugSceneId } from '../debug/flags';
+import { isOnboarded, loadSave, setDayOverride, useMemorySave } from '../meta';
 import { loadJournal, useMemoryJournal } from '../meta/journalStore';
 import { platform } from '../platform';
-import { debugSave, drawNight, GAME_TITLE, GOLD } from '../ui';
+import { debugJournal, debugSave, drawNight, GAME_TITLE, GOLD } from '../ui';
 import { flow } from './flow';
-
-const DEV_PLACE: Place = {
-  name: 'Helena, MT',
-  lat: 46.59,
-  lon: -112.04,
-  tz: 'America/Denver',
-  offsetMin: 0,
-};
-
-/**
- * STUB (T34): `debugSave('all')` has nobody in it yet, and without a player every screen
- * goes to onboarding. Until the integration ticket fills the dev saves, `?save=all` (and
- * so `?lesson=`) gets a fictional player and two people here.
- */
-function devSave(id: DebugSaveId): SaveData {
-  const s = debugSave(id);
-  if (id !== 'all' || s.people.length > 0) return s;
-  s.people = [
-    {
-      id: 0,
-      name: 'Juniper',
-      kind: 'friend',
-      birth: { year: 1990, month: 7, day: 2, minute: 845, place: DEV_PLACE },
-    },
-    {
-      id: 1,
-      name: 'Sol',
-      kind: 'partner',
-      birth: { year: 1988, month: 11, day: 7, minute: 380, place: DEV_PLACE },
-    },
-    {
-      id: 2,
-      name: 'Wren',
-      kind: 'friend',
-      birth: { year: 2001, month: 9, day: 30, minute: null, place: DEV_PLACE },
-    },
-  ];
-  s.nextPersonId = 3;
-  s.seen = { ...s.seen, onboarded: true };
-  return s;
-}
 
 /** `?scene=`: straight to a screen. Person screens open on the first person added (id 1). */
 const DEV_SCENES: Readonly<Record<DebugSceneId, () => void>> = {
@@ -86,12 +44,13 @@ export class BootScene implements Scene {
       // Crafted saves live in memory so they never overwrite the real one.
       // `?lesson=` alone plays on the save that has everything open.
       const save = flags.save ?? (flags.lesson !== null ? 'all' : null);
-      if (save) {
-        useMemorySave(devSave(save));
-        // A crafted save never reads or writes the real journal either.
-        useMemoryJournal();
-      }
+      // First, so a crafted save is dated from the day the flag names.
       if (flags.day !== null) setDayOverride(flags.day);
+      if (save) {
+        useMemorySave(debugSave(save));
+        // A crafted save never reads or writes the real journal either.
+        useMemoryJournal(debugJournal(save));
+      }
       await loadSave();
       // The journal is stored apart from the save; it never rejects.
       await loadJournal();

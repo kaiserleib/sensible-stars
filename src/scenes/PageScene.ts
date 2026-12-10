@@ -1,5 +1,5 @@
 import { skyAt } from '../astro';
-import { playSfx } from '../audio';
+import { playSfx, stopSfx } from '../audio';
 import { JOURNAL_TEXT } from '../content/journal';
 import { JOURNAL } from '../content/timing';
 import type { ScenePointer } from '../engine/scene';
@@ -13,6 +13,7 @@ import {
   deletePage,
   flushJournal,
   lastJournalError,
+  loadJournal,
   loadPage,
   savePage,
 } from '../meta/journalStore';
@@ -36,7 +37,7 @@ import { BREATH_TOTAL, breathTurn, drawBreath } from '../ui/breath';
 import { drawBubble, layoutBubble, typedChars, type BubbleLayout } from '../ui/bubble';
 import { TextField } from '../ui/textField';
 import { flow, type PageData } from './flow';
-import { ensureJournal, phaseOf, shortDate } from './journalModel';
+import { phaseOf, shortDate } from './journalModel';
 import {
   afterBreathLine,
   chooseWeather,
@@ -149,7 +150,7 @@ export class PageScene extends MenuScene {
   }
 
   private async load(now: number): Promise<void> {
-    await ensureJournal();
+    await loadJournal();
     const page = await loadPage(this.day);
     if (!this.alive) return;
     const you = peopleCharts().find((p) => p.id === 0) ?? null;
@@ -360,6 +361,11 @@ export class PageScene extends MenuScene {
   // --- The steps ---
 
   private toWeather(skipped: boolean): void {
+    if (skipped) {
+      // A breath is four or six seconds long: it doesn't play on under the next step.
+      stopSfx('breath_in');
+      stopSfx('breath_out');
+    }
     const m = this.m;
     if (!m) return;
     endBreath(m, skipped);

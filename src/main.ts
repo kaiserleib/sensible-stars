@@ -7,7 +7,6 @@ import { Loop } from './engine/loop';
 import { SceneManager } from './engine/scene';
 import { hudLayout, setHudViewport } from './game/hud';
 import { CanvasRenderer } from './gfx/canvasRenderer';
-import { setHitstopSink } from './gfx/fx';
 import { attachInput, input } from './input';
 import { getSettings, onSaveChange } from './meta';
 import { platform, requestPersistentStorage } from './platform';
@@ -117,8 +116,6 @@ const loop = new Loop({
     perf.recordFrame(now - t0, now);
   },
 });
-
-setHitstopSink((s) => loop.hitstop(s));
 
 // Native shell: swap in Capacitor services before anything subscribes to the platform.
 await selectPlatform();

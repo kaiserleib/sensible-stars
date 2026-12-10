@@ -4,7 +4,7 @@ import type { Renderer } from '../gfx/renderer';
 import { journalPromptText } from '../lore';
 import { today } from '../meta';
 import { exportText, JOURNAL_EXPORT_FILE, type JournalPage } from '../meta/journal';
-import { lastJournalError, listPages } from '../meta/journalStore';
+import { lastJournalError, listPages, loadJournal } from '../meta/journalStore';
 import { platform } from '../platform';
 import {
   BANDS_GOLD,
@@ -23,7 +23,6 @@ import { drawBubble, layoutBubble, typedChars, type BubbleLayout } from '../ui/b
 import { flow } from './flow';
 import {
   EMPTY_LINE,
-  ensureJournal,
   EXPORT_LABEL,
   HEAVY_LINE,
   journalView,
@@ -97,7 +96,7 @@ export class JournalScene extends MenuScene {
   }
 
   private async load(): Promise<void> {
-    await ensureJournal();
+    await loadJournal();
     const pages = await listPages();
     if (!this.alive) return;
     this.pages = pages;

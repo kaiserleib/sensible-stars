@@ -84,6 +84,8 @@ export interface Scenarios {
   /** Tempting and unhelpful: the wrong options. */
   unhelpfulSelf: readonly string[];
   unhelpfulOther: readonly string[];
+  /** The wrong options beside a synastry `move`: toward `{name}`, and naming them. */
+  unhelpfulPair: readonly string[];
 }
 
 export interface SynastryReading extends Reading3 {

@@ -195,7 +195,7 @@ const MOON: BySign = {
     tradition:
       'You feel safe when the details are handled and you can help. Worry shows up as fussing, and care shows up as practical favours.',
     traditionOther:
-      '{name} feels safe when the details are handled. When {name} lists what could go wrong, {name} is worried, not criticising.',
+      '{name} feels safe when the details are handled. When {name} lists what could go wrong, it is usually worry, not criticism.',
     affirmation: 'My worried thoughts are thoughts, not forecasts.',
     smallThing:
       'Write down the worry that is loudest, then write what the evidence for it actually is.',

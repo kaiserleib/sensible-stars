@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SIGNS } from '../src/astro/types';
 import { JOURNAL_TEXT, PHASE_GROUPS, SIGN_FACTS, WEATHER_COUNT } from '../src/content';
-import { check, each, isStub, type TextEntry } from './contentRules';
+import { check, each, type TextEntry } from './contentRules';
 
 const T = JOURNAL_TEXT;
 
@@ -33,9 +33,8 @@ function plain(text: string): string {
 }
 
 describe('the journal text', () => {
-  it('passes the content rules, with nothing left as a STUB', () => {
-    expect(check(all, false)).toEqual([]);
-    expect(all.filter((e) => isStub(e.text))).toEqual([]);
+  it('passes the content rules', () => {
+    expect(check(all)).toEqual([]);
   });
 
   it('has 84 prompts: twelve for each phase group, three for each Moon sign', () => {

@@ -70,4 +70,18 @@ describe('per-id limits (T18)', () => {
     expect(l.tryStart('enemy_shot', 0.11, 0.05, lim)).toBe(true);
     expect(l.tryStart('other', 0.11, 0.05)).toBe(true);
   });
+
+  it('release frees a voice that is being cut short', () => {
+    const lim = new VoiceLimiter();
+    const one = { perId: 1, minGap: 0.5 };
+    expect(lim.tryStart('cast', 0, 2.4, one)).toBe(true);
+    expect(lim.tryStart('cast', 1, 2.4, one)).toBe(false);
+    lim.release('cast', 1.12);
+    expect(lim.activeCount(1.2, 'cast')).toBe(0);
+    expect(lim.tryStart('cast', 1.2, 2.4, one)).toBe(true);
+    // Releasing an id that never played, or one that has ended, changes nothing.
+    lim.release('nothing', 5);
+    lim.release('cast', 99);
+    expect(lim.activeCount(2, 'cast')).toBe(1);
+  });
 });

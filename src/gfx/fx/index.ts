@@ -10,7 +10,6 @@ export {
   setHapticsEnabled,
   type FxOptions,
 } from './fxSystem';
-export { HITSTOP_MAX, HitstopGate, requestHitstop, setHitstopSink } from './hitstop';
 export {
   PARTICLE_CAPACITY,
   PK,

@@ -14,6 +14,7 @@ import {
   smallOpen,
   streak,
   totalXp,
+  recordLesson,
   useMemorySave,
   type SaveData,
 } from '../meta';
@@ -142,7 +143,7 @@ describe('the words the screen adds', () => {
       retroHeading('mercury'),
     ];
     const all = [...Object.values(TONIGHT_TEXT), ...made];
-    const bad = all.flatMap((text) => problems({ path: text, text, limit: 'daily' }, false));
+    const bad = all.flatMap((text) => problems({ path: text, text, limit: 'daily' }));
     expect(bad).toEqual([]);
   });
 
@@ -315,6 +316,38 @@ describe('TonightScene', () => {
     goTo(again, 'small');
     press(again, 'next');
     expect(again.page()).toBe('done');
+  });
+
+  it('REVIEW comes back to the last page, not to the Moon all over again', () => {
+    // Something due tonight: a fact met and never yet got right.
+    recordLesson(
+      {
+        lessonId: 'u1.1',
+        kind: 'lesson',
+        completed: false,
+        passed: false,
+        asked: 0,
+        right: 0,
+        misses: 0,
+        bestStreak: 0,
+        xp: 0,
+        bonuses: [],
+        moved: [],
+      },
+      { 'z.planet.sun': { s: 1, due: DAY, seen: 1, wrong: 0 } },
+      DAY,
+    );
+    const s = open(DAY);
+    goTo(s, 'review');
+    press(s, 'review');
+    expect(flow.launch).toHaveBeenCalledTimes(1);
+    const [data] = flow.launch.mock.calls[0] as [{ lessonId: string; onDone: () => void }];
+    expect(data.lessonId).toBe('tonight');
+    data.onDone();
+    expect(flow.tonight).toHaveBeenCalledTimes(1);
+    // The mock played nothing, so the review is still on offer: that page, not the first.
+    expect(open(DAY).page()).toBe('review');
+    expect(open(DAY).page()).toBe('moon');
   });
 
   it('different nights give different small things and affirmations', () => {

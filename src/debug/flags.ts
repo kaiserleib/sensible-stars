@@ -1,4 +1,4 @@
-export type DebugSaveId = 'fresh' | 'all';
+export type DebugSaveId = 'fresh' | 'mid' | 'all';
 
 export const DEBUG_SCENES = [
   'chart',
@@ -69,7 +69,7 @@ export function parseFlags(search: string, dev: boolean): DebugFlags {
     scene: dev && scene !== null && DEBUG_SCENES.includes(scene) ? scene : null,
     day: dev && day !== null ? Math.floor(day) : null,
     h: dev ? num(q.get('h')) : null,
-    save: dev && (save === 'fresh' || save === 'all') ? save : null,
+    save: dev && (save === 'fresh' || save === 'mid' || save === 'all') ? save : null,
     mute: dev && q.has('mute'),
   });
 }

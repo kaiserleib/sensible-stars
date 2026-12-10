@@ -61,10 +61,13 @@ export const UNITS: readonly UnitDef[] = [
     title: 'Rulers and seasons',
     constellation: 'The Calendar',
     sprite: 'con_u3',
+    // A season a lesson, three signs each: a sign card teaches four facts, and four signs
+    // a lesson left close to half the unit never asked before its Checkpoint (T34's Notes).
     lessons: [
-      ['g.sign.aries', 'g.sign.taurus', 'g.sign.gemini', 'g.sign.cancer'],
-      ['g.sign.leo', 'g.sign.virgo', 'g.sign.libra', 'g.sign.scorpio'],
-      ['g.sign.sagittarius', 'g.sign.capricorn', 'g.sign.aquarius', 'g.sign.pisces'],
+      ['g.sign.aries', 'g.sign.taurus', 'g.sign.gemini'],
+      ['g.sign.cancer', 'g.sign.leo', 'g.sign.virgo'],
+      ['g.sign.libra', 'g.sign.scorpio', 'g.sign.sagittarius'],
+      ['g.sign.capricorn', 'g.sign.aquarius', 'g.sign.pisces'],
     ],
     pool: ['z.glyph.*', 'z.season.*', 'z.ruler.*', 'z.opposite.*'],
   },

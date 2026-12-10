@@ -1,4 +1,4 @@
-import { playSfx, type PlayOpts } from '../audio';
+import { playSfx, stopSfx, type PlayOpts } from '../audio';
 import type { BodyId } from '../astro/types';
 import { SIGN_FACTS } from '../content/zodiac';
 import { flags } from '../debug/flags';
@@ -239,6 +239,8 @@ export class CastScene extends MenuScene {
     if (it.id === 'next') {
       const tap = castTap(s);
       if (tap === 'skipped') {
+        // The rise stops with the wheel it was rising under.
+        stopSfx('cast');
         // One planet's sound for all of them: the top of the scale.
         drop.pitch = dropPitch(s.bodies - 1);
         playSfx('drop', drop);

@@ -108,7 +108,7 @@ function cardProblems(card: Card): string[] {
       entries.push({ path: at('smallThing'), text: card.smallThing, limit: 'smallThing' });
     }
   }
-  const out = entries.flatMap((e) => problems(e, false));
+  const out = entries.flatMap((e) => problems(e));
   if (card.title !== card.title.toUpperCase()) out.push(`${at('title')}: not capitals`);
   if (card.title.length > 30) out.push(`${at('title')}: ${card.title.length} characters`);
   for (const e of entries) if (/\{\w+\}/.test(e.text)) out.push(`${e.path}: unfilled "${e.text}"`);
@@ -369,6 +369,31 @@ describe('makeAsk', () => {
     }
   });
 
+  it('teaches, asks and explains the same small thing for a partner as for anyone', () => {
+    // Sol is a partner, and Venus sextile Moon has a partner's small thing of its own: the
+    // lesson's card, the right option and the `why` must still all be the plain one.
+    const item = allItems(FIXTURE).find((it) => it === 's.1.do.venus-moon');
+    expect(item).toBeDefined();
+    const card = makeAsk(item!, FIXTURE, createRng('pair')) as Card;
+    const taught = makeTeach(groupOf(item!, FIXTURE)!, FIXTURE) as Card;
+    expect(card.why).toBe(taught.smallThing);
+    expect(card.why).toContain('one small comfort');
+    expect(card.options[card.correct]).toContain('one small comfort');
+  });
+
+  it('names the element itself in an element question, as the question asks', () => {
+    const card = makeAsk('c.0.element', FIXTURE, createRng('el')) as Card;
+    expect([...card.options].sort()).toEqual(['Air', 'Earth', 'Fire', 'Water']);
+  });
+
+  it('explains a slow planet by its sign, not by the line every sign shares', () => {
+    for (const body of ['uranus', 'neptune', 'pluto']) {
+      const card = makeAsk(`c.0.means.${body}`, FIXTURE, createRng('gen')) as Card;
+      expect(card.why, body).not.toMatch(/^You share this/);
+      expect(card.why.length, body).toBeGreaterThan(20);
+    }
+  });
+
   it('does not mark the right move by its full stop', () => {
     const rng = createRng('stop');
     for (const [, people] of SETS) {
@@ -562,7 +587,8 @@ describe('lessonSpec and unitLessons', () => {
     expect(spec('u2.2').pool).toHaveLength(24);
     expect(spec('u2.1').review).toEqual(spec('u1.cp').pool);
     expect(spec('u3.cp').pool).toHaveLength(48);
-    expect(spec('u3.1').pool).toHaveLength(16);
+    expect(spec('u3.1').pool).toHaveLength(12);
+    expect(spec('u3.4').pool).toHaveLength(48);
     expect(spec('u4.cp').pool).toHaveLength(15);
     // Juniper's ten planets sit in nine houses: the six fullest get a card, then the ruler.
     expect(spec('u5.3').groups).toEqual([
