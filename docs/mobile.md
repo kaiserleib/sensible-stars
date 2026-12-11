@@ -128,6 +128,11 @@ Record what was actually built and run, and on what, in this file as you go: "bu
 - **Unsigned Release archive** (`CODE_SIGNING_ALLOWED=NO archive`, the first step of `tools/release/ios.sh`) succeeds: `ios/App/build/App.xcarchive`, 2.5 MB app, version 1.0.0 (1), no usage-description keys.
 - **Store screenshots** taken from the dev server in headless Chromium (not from the simulator): 1290×2796 and 2064×2752.
 
+**In the store consoles (2026-12-11, from a second Mac, with its own builds of 1.0.0 (1) made before these native projects were pulled):**
+- **Play Console** (the 302 Comedy account): the app was created (App, Free). A signed `app-release.aab`, 1 (1.0.0), was published to the internal testing track, which has no testers. Saved: privacy policy URL, ads (none), sign-in (nothing restricted), advertising ID (no), government (no), financial features (none), health features (none). Drafts: Data safety (nothing collected or shared; it waits on the target audience) and the store listing (text, icon, feature graphic, six phone screenshots, attached out of order). Open: target age groups, the listing's AI asset declaration, the content rating questionnaire, trader status and Terms of Service, category and contact details. Nothing was sent for review.
+- **That bundle was built from a different generation of `android/`** than the one in this repo (no `ShareFilePlugin`), so the internal testing build lacks Journal → EXPORT's share sheet. Upload a bundle built from this repo, with `versionCode` 2, before adding testers.
+- **App Store Connect:** the bundle id is registered and the app record "Sensible Stars" exists (iOS, English (U.S.), SKU `sensiblestars`, full access). A signed `App.ipa` was exported on that Mac but not uploaded. No build is in TestFlight, and the listing, screenshots and App Privacy are not filled in.
+
 **Android, built and run (2026-12-11, version 1.0.0, versionCode 1; JDK 21, AGP 8.13, SDK 36; emulator 37.2.12 with the `system-images;android-36;google_apis;arm64-v8a` image, Android 16, a Pixel 7 profile at 1080×2400, system web view 133):**
 - **Builds.** `assembleDebug` → `app-debug.apk`. `tools/release/android.sh` → `android/app/build/outputs/bundle/release/app-release.aab`, 3.4 MB, signed with the upload key (`jarsigner -verify`: verified; signer `CN=302 Comedy LLC`, the SHA-256 under "Store release"). `bundletool` is not installed, so the bundle itself was not turned into APKs and installed: what ran in the emulator was the debug APK of the same sources.
 - **Boots to Vesper's first page.** The canvas sits below the status bar and camera cutout strip and is drawn at four device px a pixel with black bars at the sides (1080 is not a whole multiple of 240); nothing is cut off. Android shows its own "Viewing full screen" hint once.
@@ -188,6 +193,13 @@ Publisher: 302 Comedy LLC (Apple team id in `.env.local`, never in a tracked fil
 
 - SHA-256 `58:22:92:54:40:FF:24:79:2E:14:1E:09:3E:BA:36:E1:85:25:B6:C2:74:FB:87:75:59:16:D2:D6:92:7B:92:3F`
 - SHA-1 `DE:56:A7:85:B4:02:D1:C1:4D:EA:B9:3F:75:9F:8D:A4:6F:8F:34:DB`
+
+**Two upload keys exist, and Play holds the second.** The key above was made on another Mac. A second key was made on the Mac the first bundle was uploaded from, at the same path (`~/keystores/sensible-stars-upload.jks`, PKCS12, RSA 2048, alias `upload`, `CN=302 Comedy LLC, O=302 Comedy LLC, C=US`, valid from 2026-12-11 14:25 MST to 2054-04-28), with its password in that Mac's `android/local.properties`. The bundle published to internal testing on 2026-12-11 was signed with this second key, so it is the one Play registered as the upload key:
+
+- SHA-256 `34:75:2E:F9:9F:25:32:4F:77:F4:B0:FA:94:AC:A1:4E:F5:B2:41:DD:B8:AC:36:A9:78:26:41:CE:89:28:96:9B`
+- SHA-1 `BF:E9:DE:9E:E3:53:94:4E:25:E2:D3:79:77:B3:B1:E5:19:6C:C1:19`
+
+A bundle signed with the first key will be rejected by Play unless the upload key is reset. Check Play Console → App integrity → Upload key certificate before the next upload, and back up whichever key Play shows.
 
 **Builds**
 - Android: `tools/release/android.sh` → `android/app/build/outputs/bundle/release/app-release.aab` (signed when `RELEASE_*` are set). Check it with `jarsigner -verify` and `keytool -printcert -jarfile` from the JDK. A debug APK for the emulator: `cd android && JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home ./gradlew assembleDebug`.
