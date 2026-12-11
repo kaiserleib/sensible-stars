@@ -6,13 +6,16 @@ import { CanvasRenderer } from '../../src/gfx/canvasRenderer';
 import {
   createDefaultSave,
   peopleCharts,
+  setFirstRunStep,
   today,
   useMemorySave,
+  type FirstRunStep,
   type LessonResult,
   type SaveData,
 } from '../../src/meta';
 import { AboutScene } from '../../src/scenes/AboutScene';
 import { CourseScene } from '../../src/scenes/CourseScene';
+import { FirstRunScene } from '../../src/scenes/FirstRunScene';
 import type { ResultsData } from '../../src/scenes/flow';
 import { PauseOverlay } from '../../src/scenes/PauseOverlay';
 import { ResultsOverlay } from '../../src/scenes/ResultsOverlay';
@@ -51,6 +54,7 @@ function midSave(): SaveData {
   ];
   s.nextPersonId = 2;
   s.seen = { onboarded: true };
+  s.firstRun = { step: 'done', day: today() - 20, later: -1 };
   s.xp = 1240;
   s.kept = 7;
   s.stats = { readings: 19, questions: 204, right: 171, journalNights: 5 };
@@ -212,6 +216,14 @@ registerGallerySection('Screens', (root, g) => {
   const deleteAsk = enter(new SettingsOverlay());
   press(deleteAsk, ['down', 'down', 'down', 'down', 'down', 'ok', 'down', 'ok']);
 
+  /** A first-run card: the scene shows whatever step the save is at when it is entered. */
+  const firstRun = (step: FirstRunStep): Scene => {
+    setFirstRunStep(step);
+    const scene = enter(new FirstRunScene());
+    setFirstRunStep('done');
+    return scene;
+  };
+
   const screens: [string, Scene, number][] = [
     ['Title', enter(new TitleScene()), 400],
     ['Title, 520 tall', enter(new TitleScene()), 520],
@@ -227,6 +239,11 @@ registerGallerySection('Screens', (root, g) => {
     ['Settings: RESET PROGRESS, first question', resetAsk, 400],
     ['Settings: DELETE EVERYTHING, second question', deleteAsk, 400],
     ['About', enter(new AboutScene()), 400],
+    ["First run: today's reading", firstRun('reading'), 400],
+    ['First run: the tour, Journal', firstRun('tour.journal'), 400],
+    ['First run: the tour, People, 520 tall', firstRun('tour.people'), 520],
+    ['First run: the tour, Learn', firstRun('tour.learn'), 400],
+    ["First run: tonight's page", firstRun('page'), 400],
     ['Stats', enter(new StatsScene()), 400],
   ];
   const grid = el('div', { class: 'grid' });

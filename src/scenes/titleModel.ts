@@ -18,7 +18,7 @@ export type TitleItem = (typeof TITLE_ITEMS)[number];
 
 export const TITLE_LABELS: Readonly<Record<TitleItem, string>> = {
   tonight: "TONIGHT'S SKY",
-  course: 'THE COURSE',
+  course: 'LEARN',
   journal: 'JOURNAL',
   chart: 'MY CHART',
   people: 'PEOPLE',
@@ -54,4 +54,34 @@ export function statusLine(rank: number, nights: number): string {
 /** TONIGHT'S SKY wears the dot until it has been read today. */
 export function tonightUnread(readToday: boolean): boolean {
   return !readToday;
+}
+
+/** Where the title (and boot) sends someone: the chart intro, the first run, or nowhere. */
+export type TitleRoute = 'onboarding' | 'firstRun' | 'title';
+
+/**
+ * No player, or one who never finished the chart intro, goes to onboarding. An onboarded
+ * player with part of the first run ahead goes back to it, at its saved step: so BACK from
+ * any detour, and any reload, lands there. Everyone else stays.
+ */
+export function titleRoute(onboarded: boolean, firstRunDone: boolean): TitleRoute {
+  if (!onboarded) return 'onboarding';
+  return firstRunDone ? 'title' : 'firstRun';
+}
+
+/** Which menu items wear the unread dot. */
+export interface TitleDots {
+  /** Tonight's Sky has been read today. */
+  readToday: boolean;
+  /** Tonight's page was left for later today and is still unwritten (`journalDot`). */
+  journal: boolean;
+  /** Learn is on offer and has not been opened (`learnDot`). */
+  learn: boolean;
+}
+
+export function titleDot(id: TitleItem, dots: Readonly<TitleDots>): boolean {
+  if (id === 'tonight') return tonightUnread(dots.readToday);
+  if (id === 'journal') return dots.journal;
+  if (id === 'course') return dots.learn;
+  return false;
 }

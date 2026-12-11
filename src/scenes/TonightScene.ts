@@ -12,11 +12,16 @@ import type { Renderer } from '../gfx/renderer';
 import { journalPrompt, smallThingText, tonightReading, type TonightReading } from '../lore';
 import {
   checkInSmall,
+  firstRun,
   getMemory,
   getSave,
+  learnOffer,
+  markSeen,
   noonMs,
   peopleCharts,
   recordTonight,
+  SEEN_LEARN_OFFER,
+  setFirstRunStep,
   smallOpen,
   today,
   tonightRead,
@@ -43,6 +48,7 @@ import {
   type MenuItem,
 } from '../ui';
 import { drawBubble, layoutBubble, typedChars, type BubbleLayout } from '../ui/bubble';
+import { courseModel, nextUp } from './courseModel';
 import { flow } from './flow';
 import {
   checkinWhen,
@@ -94,6 +100,17 @@ interface Said {
   sprite: string;
 }
 
+/** What Tonight's Sky is opened with (`flow.tonight`). */
+export interface TonightData {
+  /**
+   * The first run's reading, straight after the chart: the same night under the heading
+   * TODAY'S READING, ending on the small thing and going on to the tour.
+   */
+  firstRun?: boolean;
+}
+
+const LEARN: Said = { layout: layoutBubble(T.learnVesper), sprite: 'vesper_pleased' };
+
 /**
  * Tonight's Sky: one page at a time over the night sky. The day counts (XP, the streak,
  * the new small thing) when the small-thing page is reached, once.
@@ -123,6 +140,7 @@ export class TonightScene extends MenuScene {
   private said: Said | null = null;
   private quiet: Said | null = null;
   private recorded = false;
+  private first = false;
   /** Tonight's reward, the first time today the small thing is reached. */
   private reward: DayResult | null = null;
   private leaving = false;
@@ -134,7 +152,8 @@ export class TonightScene extends MenuScene {
     return this.pages[this.index] ?? null;
   }
 
-  override enter(): void {
+  override enter(data?: unknown): void {
+    this.first = (data as TonightData | undefined)?.firstRun === true;
     playSong('nightcap');
     this.day = today();
     const day = this.day;
@@ -165,7 +184,14 @@ export class TonightScene extends MenuScene {
     this.open = read ? null : smallOpen(day);
     this.when = this.open ? checkinWhen(day - this.open.day) : '';
     this.pages = tonightPages(
-      { open: this.open, read, hasPage: pageFor(day) !== null, due: this.due },
+      {
+        open: this.open,
+        read,
+        hasPage: pageFor(day) !== null,
+        due: this.due,
+        firstRun: this.first,
+        learn: learnOffer(day),
+      },
       reading,
     );
     // Read again later the same day, the small thing is the one already given.
@@ -191,7 +217,11 @@ export class TonightScene extends MenuScene {
       this.reward = result.xp > 0 ? result : null;
       this.rewardXp = xpLabel(result.xp);
       this.rewardStreak = streakLabel(result.streak);
+      // The reading is had: from here BACK, the button and a reload all go on to the tour.
+      if (this.first && firstRun().step === 'reading') setFirstRunStep('tour.journal');
     }
+    // Offered once, whatever the answer.
+    if (this.page() === 'learn') markSeen(SEEN_LEARN_OFFER);
     this.place();
   }
 
@@ -211,6 +241,13 @@ export class TonightScene extends MenuScene {
       this.menu.setItems([wide('did', 2), wide('not', 1), wide('back', 0)], 'did');
     } else if (page === 'page') {
       this.menu.setItems([wide('write', 2), wide('nottonight', 1), wide('back', 0)], 'write');
+    } else if (page === 'learn') {
+      this.menu.setItems([wide('lesson', 2), wide('notnow', 1), wide('back', 0)], 'lesson');
+    } else if (page === 'small' && this.first) {
+      this.menu.setItems(
+        [this.button('back', CARD_X, by, 64, BTN_H), this.button('tour', 84, by, w - 96, BTN_H)],
+        'tour',
+      );
     } else if (page === 'review') {
       this.menu.setItems([wide('review', 1), wide('done', 0)], 'review');
     } else if (page === 'done') {
@@ -286,8 +323,20 @@ export class TonightScene extends MenuScene {
         sfx('ui_confirm');
         this.leave(() => flow.title());
         return;
+      case 'tour':
+        sfx('ui_confirm');
+        this.leave(() => flow.firstRun());
+        return;
+      case 'lesson': {
+        sfx('ui_confirm');
+        const save = getSave();
+        const next = nextUp(courseModel(peopleCharts(), save.progress, save.stargazingBest));
+        // The reading comes back to Learn, as one started there does.
+        this.leave(() => (next ? flow.launch({ lessonId: next }) : flow.course()));
+        return;
+      }
       default:
-        // NEXT, and NOT TONIGHT, which moves on with no comment at all.
+        // NEXT, and NOT TONIGHT and NOT NOW, which move on with no comment at all.
         sfx('ui_confirm');
         this.advance();
     }
@@ -296,7 +345,8 @@ export class TonightScene extends MenuScene {
   protected override back(): void {
     if (this.leaving) return;
     sfx('ui_back');
-    this.leave(() => flow.title());
+    // In the first run, back to it at its saved step.
+    this.leave(this.first ? () => flow.firstRun() : () => flow.title());
   }
 
   private leave(go: () => void): void {
@@ -354,7 +404,7 @@ export class TonightScene extends MenuScene {
 
   private header(r: Renderer, reading: TonightReading): void {
     const cx = r.width / 2;
-    r.text(T.heading, cx, 8, SKY_GOLD);
+    r.text(this.first ? T.firstHeading : T.heading, cx, 8, SKY_GOLD);
     drawCardSprite(r, this.moonIcon, cx - 16, ICON_CY, 3);
     const tint = ELEMENT_RAMPS[SIGN_FACTS[reading.moonSign].element].light;
     drawCardSprite(r, this.moonGlyph, cx + 22, ICON_CY, 2, tint);
@@ -395,6 +445,12 @@ export class TonightScene extends MenuScene {
         return this.reviewText;
       case 'done':
         return T.done;
+      case 'tour':
+        return T.toTour;
+      case 'lesson':
+        return T.startLesson;
+      case 'notnow':
+        return T.notNow;
       default:
         return T.next;
     }
@@ -467,6 +523,11 @@ export class TonightScene extends MenuScene {
           r.text(this.rewardXp, cx, y + 40, SKY_GOLD);
           r.text(this.rewardStreak, cx, y + 54, SKY_GOLD);
         }
+        break;
+      case 'learn':
+        r.text(T.learnHeading, cx, y, SKY_GOLD);
+        this.vesper(r, LEARN, y + 20);
+        this.sky(r, y + 20 + Math.max(32, LEARN.layout.h) + 14, T.learnLine);
         break;
       case 'page':
         y = this.sky(r, y + 6, T.pageOffer);

@@ -5,7 +5,7 @@ import { journalPromptText } from '../lore';
 import { castPeople, normalize, openSmall, streakOn } from '../meta';
 import { normalizePage } from '../meta/journal';
 import { searchCities } from '../places';
-import { DEBUG_PEOPLE, debugJournal, debugSave } from './debugSaves';
+import { DEBUG_PEOPLE, debugFirstRun, debugJournal, debugSave } from './debugSaves';
 
 const DAY = 20_800;
 
@@ -59,6 +59,20 @@ describe('the dev saves', () => {
     expect(due).toBeGreaterThan(5);
     expect(due / items.length).toBeLessThan(0.25);
     expect(rankFor(s.xp)).toBe(RANKS.length - 1);
+  });
+
+  it('mid and all are past the first run; fresh has not begun it', () => {
+    expect(debugSave('mid', DAY).firstRun.step).toBe('done');
+    expect(debugSave('all', DAY).firstRun.step).toBe('done');
+    expect(debugSave('fresh', DAY).firstRun).toEqual({ step: 'reading', day: -1, later: -1 });
+  });
+
+  it('?scene=firstrun: a player with a chart, onboarded today, at the step asked for', () => {
+    const s = debugFirstRun('tour.people', DAY);
+    expect(s.people.map((p) => p.name)).toEqual(['Juniper']);
+    expect(s.seen).toEqual({ onboarded: true });
+    expect(s.firstRun).toEqual({ step: 'tour.people', day: DAY, later: -1 });
+    expect(normalize(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
 
   it('is the same save every time, and moves with the day', () => {

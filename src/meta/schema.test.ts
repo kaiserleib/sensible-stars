@@ -80,6 +80,7 @@ describe('defaults', () => {
     expect(s.tonight).toEqual({ day: NEVER });
     expect(s.small).toBeNull();
     expect(s.journalDay).toBe(NEVER);
+    expect(s.firstRun).toEqual({ step: 'reading', day: NEVER, later: NEVER });
   });
 
   it('has exactly the fields the design lists', () => {
@@ -100,6 +101,7 @@ describe('defaults', () => {
         'seen',
         'stats',
         'journalDay',
+        'firstRun',
       ].sort(),
     );
   });
@@ -396,5 +398,66 @@ describe('parseSave', () => {
     expect(s.version).toBe(SAVE_VERSION);
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
+  });
+});
+
+describe('the first run: migrating a save from before it existed', () => {
+  const TODAY = 20510;
+  /** A version 1 save: everything but `firstRun`. */
+  function v1(over: Partial<SaveData> = {}): Record<string, unknown> {
+    const old = { ...fullSave(), ...over, version: 1 } as Record<string, unknown>;
+    delete old.firstRun;
+    return old;
+  }
+
+  it('the version is 2', () => {
+    expect(SAVE_VERSION).toBe(2);
+    expect(normalize(v1(), TODAY).version).toBe(2);
+  });
+
+  it('someone already onboarded has finished it, dated from their streak', () => {
+    const out = normalize(v1(), TODAY);
+    expect(out.firstRun).toEqual({ step: 'done', day: 20499, later: NEVER });
+    // And nothing else about the save moved.
+    expect({ ...out, firstRun: null, version: 0 }).toEqual({
+      ...fullSave(),
+      firstRun: null,
+      version: 0,
+    });
+  });
+
+  it('onboarded with no streak yet is dated from today', () => {
+    const out = normalize(v1({ streak: { day: NEVER, length: 0, best: 0 } }), TODAY);
+    expect(out.firstRun).toEqual({ step: 'done', day: TODAY, later: NEVER });
+  });
+
+  it('a first launch, and a player who never finished the chart intro, have not started', () => {
+    const fresh = { ...createDefaultSave(), version: 1 } as Record<string, unknown>;
+    delete fresh.firstRun;
+    expect(normalize(fresh, TODAY).firstRun).toEqual({ step: 'reading', day: NEVER, later: NEVER });
+    expect(normalize(v1({ seen: {} }), TODAY).firstRun.step).toBe('reading');
+    // The flag without a player is not an onboarded player.
+    expect(normalize(v1({ people: [] }), TODAY).firstRun.step).toBe('reading');
+  });
+
+  it('a save that has one keeps it, step and days', () => {
+    const mid = { ...fullSave(), firstRun: { step: 'tour.people', day: 20498, later: NEVER } };
+    expect(normalize(mid, TODAY).firstRun).toEqual(mid.firstRun);
+    const done = { ...fullSave(), firstRun: { step: 'done', day: 20490, later: 20490 } };
+    expect(normalize(done, TODAY).firstRun).toEqual(done.firstRun);
+  });
+
+  it('a damaged one is repaired like a missing one, and bad days become NEVER', () => {
+    expect(normalize({ ...fullSave(), firstRun: { step: 'nowhere' } }, TODAY).firstRun.step).toBe(
+      'done',
+    );
+    expect(normalize({ ...fullSave(), firstRun: 7 }, TODAY).firstRun.step).toBe('done');
+    expect(
+      normalize({ ...fullSave(), firstRun: { step: 'add', day: 'x', later: -4 } }, TODAY).firstRun,
+    ).toEqual({ step: 'add', day: NEVER, later: NEVER });
+  });
+
+  it('parseSave migrates a stored version 1 blob', () => {
+    expect(parseSave(JSON.stringify(v1()), TODAY).firstRun.step).toBe('done');
   });
 });

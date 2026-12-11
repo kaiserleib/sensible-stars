@@ -19,6 +19,8 @@ import {
   normalizeBirth,
   normalizeMemory,
   PLAYER_ID,
+  type FirstRun,
+  type FirstRunStep,
   type Progress,
   type SaveData,
   type Small,
@@ -305,5 +307,110 @@ export function withProgressReset(save: SaveData): SaveData {
     people: save.people,
     nextPersonId: save.nextPersonId,
     seen: save.seen.onboarded ? { onboarded: true } : {},
+    // The first run is about meeting the app, not about progress: it is not replayed.
+    firstRun: save.firstRun,
   };
+}
+
+// --- The first run, and Learn ---
+
+/** Days after the chart intro before Learn is offered and its menu item gets a dot. */
+export const LEARN_OFFER_AFTER_DAYS = 3;
+
+/** One-time flags (`seen`): the Learn offer has been shown; the Learn screen has been opened. */
+export const SEEN_LEARN_OFFER = 'learnOffer';
+export const SEEN_LEARN_OPENED = 'learnOpened';
+
+/**
+ * BEGIN at the end of the chart intro: onboarding is done and the first run starts at
+ * today's reading. Someone already onboarded keeps the first run they have.
+ */
+export function withFirstRunBegun(save: SaveData, today: number): SaveData {
+  if (save.seen.onboarded) return save;
+  return {
+    ...withSeen(save, 'onboarded'),
+    firstRun: { step: 'reading', day: today, later: NEVER },
+  };
+}
+
+export function withFirstRunStep(save: SaveData, step: FirstRunStep): SaveData {
+  return save.firstRun.step === step ? save : { ...save, firstRun: { ...save.firstRun, step } };
+}
+
+/** LATER TONIGHT: the first run is over, and the title's JOURNAL wears a dot for today. */
+export function withPageLeftForLater(save: SaveData, today: number): SaveData {
+  return { ...save, firstRun: { ...save.firstRun, step: 'done', later: today } };
+}
+
+/** True while an onboarded player still has part of the first run ahead. */
+export function firstRunActive(save: SaveData): boolean {
+  return save.seen.onboarded === true && save.firstRun.step !== 'done';
+}
+
+/** The step after `step` in the saved order; `done` stays `done`. */
+export function firstRunAfter(step: FirstRunStep): FirstRunStep {
+  switch (step) {
+    case 'reading':
+      return 'tour.journal';
+    case 'tour.journal':
+      return 'tour.people';
+    case 'tour.people':
+      return 'tour.learn';
+    case 'tour.learn':
+      return 'add';
+    case 'add':
+      return 'page';
+    default:
+      return 'done';
+  }
+}
+
+/** What decides whether a step has anything left to offer. */
+export interface FirstRunView {
+  /** Someone besides the player is already in the save (added during the tour). */
+  hasOthers: boolean;
+  /** Tonight already has a journal page. */
+  hasPage: boolean;
+}
+
+/**
+ * The step to show for a saved `step`: "add someone" is passed over once there is someone,
+ * and "tonight's page" once tonight has a page.
+ */
+export function firstRunShown(step: FirstRunStep, view: FirstRunView): FirstRunStep {
+  let s = step;
+  if (s === 'add' && view.hasOthers) s = 'page';
+  if (s === 'page' && view.hasPage) s = 'done';
+  return s;
+}
+
+/** Whole days since the chart intro; -1 when it has never been finished. */
+function daysIn(f: FirstRun, today: number): number {
+  return f.day === NEVER ? -1 : today - f.day;
+}
+
+/**
+ * Tonight's Sky offers a lesson once: from the third day after the chart intro, to someone
+ * who has never finished one.
+ */
+export function learnOfferDue(save: SaveData, today: number): boolean {
+  return (
+    daysIn(save.firstRun, today) >= LEARN_OFFER_AFTER_DAYS &&
+    save.progress.finished.length === 0 &&
+    !save.seen[SEEN_LEARN_OFFER]
+  );
+}
+
+/** The title's LEARN wears a dot from the same day, until a lesson is finished or Learn is opened. */
+export function learnDotOn(save: SaveData, today: number): boolean {
+  return (
+    daysIn(save.firstRun, today) >= LEARN_OFFER_AFTER_DAYS &&
+    save.progress.finished.length === 0 &&
+    !save.seen[SEEN_LEARN_OPENED]
+  );
+}
+
+/** The title's JOURNAL wears a dot for the rest of the day the page was left for later. */
+export function journalDotOn(save: SaveData, today: number, hasPage: boolean): boolean {
+  return save.firstRun.later === today && !hasPage;
 }

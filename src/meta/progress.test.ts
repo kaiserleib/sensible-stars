@@ -6,11 +6,23 @@ import { MAX_PEOPLE, type LessonKind, type LessonSummary, type Memory } from '..
 import {
   applyLesson,
   daysAwayOn,
+  firstRunActive,
+  firstRunAfter,
+  firstRunShown,
   hasRoom,
+  journalDotOn,
+  LEARN_OFFER_AFTER_DAYS,
+  learnDotOn,
+  learnOfferDue,
   openSmall,
+  SEEN_LEARN_OFFER,
+  SEEN_LEARN_OPENED,
   streakOn,
   withCheckIn,
+  withFirstRunBegun,
+  withFirstRunStep,
   withJournal,
+  withPageLeftForLater,
   withoutPerson,
   withPerson,
   withPersonEdited,
@@ -19,7 +31,14 @@ import {
   withTonight,
   type NewPerson,
 } from './progress';
-import { createDefaultSave, NEVER, normalize, type SaveData } from './schema';
+import {
+  createDefaultSave,
+  FIRST_RUN_STEPS,
+  NEVER,
+  normalize,
+  type FirstRunStep,
+  type SaveData,
+} from './schema';
 
 const DAY = 20000;
 const PLACE = { name: 'Helena, MT', lat: 46.59, lon: -112.04, tz: 'America/Denver', offsetMin: 0 };
@@ -534,6 +553,113 @@ describe('one-time moments and starting over', () => {
       seen: { onboarded: true },
     });
     expect(out.streak.day).toBe(NEVER);
+    // The first run is not replayed by a progress reset.
+    const toured = withFirstRunStep(withFirstRunBegun(createDefaultSave(), DAY), 'done');
+    expect(withProgressReset(toured).firstRun).toEqual({ step: 'done', day: DAY, later: NEVER });
     expect(withProgressReset(createDefaultSave())).toEqual(createDefaultSave());
+  });
+});
+
+describe('the first run', () => {
+  const begun = (): SaveData => withFirstRunBegun(createDefaultSave(), DAY);
+
+  it('begins at the end of the chart intro: onboarded, at the reading, dated today', () => {
+    const s = begun();
+    expect(s.seen.onboarded).toBe(true);
+    expect(s.firstRun).toEqual({ step: 'reading', day: DAY, later: NEVER });
+    expect(firstRunActive(s)).toBe(true);
+  });
+
+  it('beginning again changes nothing for someone already onboarded', () => {
+    const s = withFirstRunStep(begun(), 'done');
+    expect(withFirstRunBegun(s, DAY + 9)).toBe(s);
+  });
+
+  it('is not active before the chart, nor once it is done', () => {
+    expect(firstRunActive(createDefaultSave())).toBe(false);
+    expect(firstRunActive(withFirstRunStep(begun(), 'tour.learn'))).toBe(true);
+    expect(firstRunActive(withFirstRunStep(begun(), 'done'))).toBe(false);
+  });
+
+  it('saves a step, and the same step is the same save', () => {
+    const s = withFirstRunStep(begun(), 'tour.people');
+    expect(s.firstRun).toEqual({ step: 'tour.people', day: DAY, later: NEVER });
+    expect(withFirstRunStep(s, 'tour.people')).toBe(s);
+  });
+
+  it('runs in the saved order and ends on done', () => {
+    const walked: FirstRunStep[] = ['reading'];
+    while (walked.at(-1) !== 'done') walked.push(firstRunAfter(walked.at(-1) as FirstRunStep));
+    expect(walked).toEqual([...FIRST_RUN_STEPS]);
+    expect(firstRunAfter('done')).toBe('done');
+  });
+
+  it('shows every step as saved when nothing has been done on the way', () => {
+    const view = { hasOthers: false, hasPage: false };
+    for (const step of FIRST_RUN_STEPS) expect(firstRunShown(step, view)).toBe(step);
+  });
+
+  it('passes over "add someone" once someone was added during the tour', () => {
+    expect(firstRunShown('add', { hasOthers: true, hasPage: false })).toBe('page');
+    expect(firstRunShown('tour.learn', { hasOthers: true, hasPage: false })).toBe('tour.learn');
+  });
+
+  it("passes over tonight's page once it is written", () => {
+    expect(firstRunShown('page', { hasOthers: false, hasPage: true })).toBe('done');
+    expect(firstRunShown('add', { hasOthers: false, hasPage: true })).toBe('add');
+    // Both: straight to the end.
+    expect(firstRunShown('add', { hasOthers: true, hasPage: true })).toBe('done');
+  });
+
+  it('LATER TONIGHT ends it and dots JOURNAL for that day, until the page exists', () => {
+    const s = withPageLeftForLater(withFirstRunStep(begun(), 'page'), DAY);
+    expect(s.firstRun).toEqual({ step: 'done', day: DAY, later: DAY });
+    expect(journalDotOn(s, DAY, false)).toBe(true);
+    expect(journalDotOn(s, DAY, true)).toBe(false);
+    expect(journalDotOn(s, DAY + 1, false)).toBe(false);
+    // WRITE NOW, or a page written on the way, never dots it.
+    expect(journalDotOn(withFirstRunStep(begun(), 'done'), DAY, false)).toBe(false);
+  });
+});
+
+describe('the Learn offer', () => {
+  const toured = (): SaveData =>
+    withFirstRunStep(withFirstRunBegun(createDefaultSave(), DAY), 'done');
+
+  it('waits for the third day after the chart', () => {
+    expect(LEARN_OFFER_AFTER_DAYS).toBe(3);
+    const s = toured();
+    expect([0, 1, 2].map((d) => learnOfferDue(s, DAY + d))).toEqual([false, false, false]);
+    expect(learnOfferDue(s, DAY + 3)).toBe(true);
+    expect(learnOfferDue(s, DAY + 30)).toBe(true);
+  });
+
+  it('is never made to someone who has finished a lesson', () => {
+    const s = applyLesson(toured(), summary(), {}, DAY + 1).save;
+    expect(learnOfferDue(s, DAY + 3)).toBe(false);
+    expect(learnDotOn(s, DAY + 3)).toBe(false);
+    // A lesson left partway is not a lesson finished.
+    const left = applyLesson(toured(), summary({ completed: false }), {}, DAY + 1).save;
+    expect(learnOfferDue(left, DAY + 3)).toBe(true);
+  });
+
+  it('is never made twice', () => {
+    const s = withSeen(toured(), SEEN_LEARN_OFFER);
+    expect(learnOfferDue(s, DAY + 3)).toBe(false);
+    expect(learnOfferDue(s, DAY + 4)).toBe(false);
+  });
+
+  it('is never made to a save with no first run on record', () => {
+    expect(learnOfferDue(createDefaultSave(), DAY)).toBe(false);
+    expect(learnDotOn(createDefaultSave(), DAY)).toBe(false);
+  });
+
+  it('dots LEARN from the same day until Learn is opened or a lesson is finished', () => {
+    const s = toured();
+    expect(learnDotOn(s, DAY + 2)).toBe(false);
+    expect(learnDotOn(s, DAY + 3)).toBe(true);
+    // The offer being declined leaves the dot; opening Learn takes it away.
+    expect(learnDotOn(withSeen(s, SEEN_LEARN_OFFER), DAY + 3)).toBe(true);
+    expect(learnDotOn(withSeen(s, SEEN_LEARN_OPENED), DAY + 3)).toBe(false);
   });
 });

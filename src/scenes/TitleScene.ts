@@ -1,7 +1,19 @@
 import { playSong } from '../audio';
 import { GOLD as GOLD_RAMP } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { daysAway, onSaveChange, player, rank, streak, today, tonightRead } from '../meta';
+import {
+  daysAway,
+  firstRun,
+  isOnboarded,
+  journalDot,
+  learnDot,
+  onSaveChange,
+  rank,
+  streak,
+  today,
+  tonightRead,
+} from '../meta';
+import { pageFor } from '../meta/journalStore';
 import { DIM, drawButton, drawLogo, drawSill, MenuScene, sfx, SILL_H, type MenuItem } from '../ui';
 import { drawBubble, layoutBubble, typedChars, type BubbleLayout } from '../ui/bubble';
 import { flow } from './flow';
@@ -10,8 +22,10 @@ import {
   streakLine,
   TITLE_ITEMS,
   TITLE_LABELS,
+  titleDot,
+  titleRoute,
   titleSet,
-  tonightUnread,
+  type TitleDots,
   type TitleItem,
 } from './titleModel';
 import { vesperLine } from './vesperLine';
@@ -46,9 +60,11 @@ const BUBBLE_X = 68;
 /** The way in: the logo, Vesper with a word, the streak and rank, and the menu. */
 export class TitleScene extends MenuScene {
   private leaving = false;
+  /** On the way to onboarding or the first run: nothing of the title is drawn. */
+  private away = false;
   private status = '';
   private lit = false;
-  private unread = false;
+  private readonly dots: TitleDots = { readToday: false, journal: false, learn: false };
   private bubble: BubbleLayout | null = null;
   private menuTop = 0;
   private offSave: (() => void) | null = null;
@@ -56,10 +72,13 @@ export class TitleScene extends MenuScene {
   override enter(): void {
     // Before the first gesture this is remembered and starts on unlock.
     playSong('theme');
-    if (player() === null) {
-      // Nobody to greet yet: the first launch belongs to onboarding.
+    const route = titleRoute(isOnboarded(), firstRun().step === 'done');
+    if (route !== 'title') {
+      // Nobody to greet yet: the first launch belongs to onboarding. And until the first
+      // run is done every way back here (BACK from a detour, a reload) returns to it.
       this.leaving = true;
-      this.later(() => flow.onboarding());
+      this.away = true;
+      this.later(route === 'onboarding' ? () => flow.onboarding() : () => flow.firstRun());
       return;
     }
     const day = today();
@@ -79,7 +98,9 @@ export class TitleScene extends MenuScene {
     const nights = streak(day);
     this.status = statusLine(rank(), nights);
     this.lit = streakLine(nights) !== '';
-    this.unread = tonightUnread(tonightRead(day));
+    this.dots.readToday = tonightRead(day);
+    this.dots.journal = journalDot(day, pageFor(day) !== null);
+    this.dots.learn = learnDot(day);
   }
 
   protected layout(w: number, h: number): void {
@@ -110,6 +131,7 @@ export class TitleScene extends MenuScene {
   }
 
   protected draw(r: Renderer): void {
+    if (this.away) return;
     drawSill(r, this.t);
     // The logo settles into place over the first half second.
     const drop = Math.max(0, 1 - this.t / 0.5);
@@ -142,7 +164,7 @@ export class TitleScene extends MenuScene {
         pressed: this.pressed(it.id),
         t: this.t,
       });
-      if (it.id === 'tonight' && this.unread) {
+      if (titleDot(it.id as TitleItem, this.dots)) {
         r.sprite('icon_new', it.x + it.w - 7, it.y + 6 + (this.pressed(it.id) ? 1 : 0));
       }
     }

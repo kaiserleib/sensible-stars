@@ -20,7 +20,8 @@ import { ResultsOverlay } from './ResultsOverlay';
 import { SettingsOverlay } from './SettingsOverlay';
 import { StatsScene } from './StatsScene';
 import { TitleScene } from './TitleScene';
-import { TonightScene } from './TonightScene';
+import { FirstRunScene } from './FirstRunScene';
+import { TonightScene, type TonightData } from './TonightScene';
 
 export interface ResultsData {
   /** What AGAIN relaunches. */
@@ -80,7 +81,10 @@ export const flow = {
   people: (): void => scenes().replace(new PeopleScene()),
   /** The two of you: the player and `personId`. */
   pair: (personId: number): void => scenes().replace(new PairScene(), personId),
-  tonight: (): void => scenes().replace(new TonightScene()),
+  /** Tonight's Sky; `{ firstRun: true }` is the first run's reading (TODAY'S READING). */
+  tonight: (data?: TonightData): void => scenes().replace(new TonightScene(), data),
+  /** The first run, at its saved step: the tour, add someone, tonight's page. */
+  firstRun: (): void => scenes().replace(new FirstRunScene()),
   stats: (): void => scenes().replace(new StatsScene()),
   about: (): void => scenes().replace(new AboutScene()),
   onboarding: (): void => scenes().replace(new OnboardingScene()),

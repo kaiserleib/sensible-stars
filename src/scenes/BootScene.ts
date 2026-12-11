@@ -1,11 +1,12 @@
 import type { Scene } from '../engine/scene';
 import type { Renderer } from '../gfx/renderer';
 import { flags, type DebugSceneId } from '../debug/flags';
-import { isOnboarded, loadSave, setDayOverride, useMemorySave } from '../meta';
+import { firstRun, isOnboarded, loadSave, setDayOverride, useMemorySave } from '../meta';
 import { loadJournal, useMemoryJournal } from '../meta/journalStore';
 import { platform } from '../platform';
 import { debugJournal, debugSave, drawNight, GAME_TITLE, GOLD } from '../ui';
 import { flow } from './flow';
+import { titleRoute } from './titleModel';
 
 /** `?scene=`: straight to a screen. Person screens open on the first person added (id 1). */
 const DEV_SCENES: Readonly<Record<DebugSceneId, () => void>> = {
@@ -21,11 +22,14 @@ const DEV_SCENES: Readonly<Record<DebugSceneId, () => void>> = {
   journal: () => flow.journal(),
   page: () => flow.page(),
   cast: () => flow.cast(0),
+  // `&step=<step>` picks the card; alone it is the way into today's reading.
+  firstrun: () => flow.firstRun(),
 };
 
 /**
  * Loads the save and the journal, then hands over to the title screen (to onboarding
- * until there is a player who has been through it), or straight into a reading with
+ * until there is a player who has been through it, then to the first run until that is
+ * done), or straight into a reading with
  * `?lesson=`, `?t=` or `?sandbox`, or to a screen with `?scene=` (which store
  * screenshots, ad capture and e2e rely on).
  */
@@ -67,9 +71,14 @@ export class BootScene implements Scene {
     if (flags.sandbox || flags.t !== null || flags.lesson !== null) {
       flow.launch({ lessonId: flags.lesson ?? undefined, startT: flags.t ?? 0 });
     } else if (flags.scene !== null) DEV_SCENES[flags.scene]();
-    // The first launch, or one that stopped partway through meeting Vesper.
-    else if (!isOnboarded()) flow.onboarding();
-    else flow.title();
+    else {
+      // The first launch, or one that stopped partway through meeting Vesper, or partway
+      // through the first run after the chart.
+      const route = titleRoute(isOnboarded(), firstRun().step === 'done');
+      if (route === 'onboarding') flow.onboarding();
+      else if (route === 'firstRun') flow.firstRun();
+      else flow.title();
+    }
   }
 
   render(r: Renderer): void {

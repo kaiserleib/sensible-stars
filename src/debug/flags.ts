@@ -13,6 +13,7 @@ export const DEBUG_SCENES = [
   'journal',
   'page',
   'cast',
+  'firstrun',
 ] as const;
 export type DebugSceneId = (typeof DEBUG_SCENES)[number];
 

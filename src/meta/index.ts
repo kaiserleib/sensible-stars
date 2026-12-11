@@ -9,11 +9,18 @@ import { castPeople, clearChartCache } from './charts';
 import {
   applyLesson,
   daysAwayOn,
+  firstRunActive,
   hasRoom,
+  journalDotOn,
+  learnDotOn,
+  learnOfferDue,
   openSmall,
   streakOn,
   withCheckIn,
+  withFirstRunBegun,
+  withFirstRunStep,
   withJournal,
+  withPageLeftForLater,
   withoutPerson,
   withPerson,
   withPersonEdited,
@@ -29,6 +36,8 @@ import {
   normalize,
   normalizeSettings,
   PLAYER_ID,
+  type FirstRun,
+  type FirstRunStep,
   type SaveData,
   type SaveStats,
   type Settings,
@@ -266,6 +275,49 @@ export function markSeen(flag: string): void {
 /** A player exists and has been through onboarding. */
 export function isOnboarded(): boolean {
   return player() !== null && hasSeen('onboarded');
+}
+
+// --- The first run, and Learn ---
+
+export function firstRun(): Readonly<FirstRun> {
+  return store.data.firstRun;
+}
+
+/** An onboarded player with part of the first run still ahead: the title sends them to it. */
+export function inFirstRun(): boolean {
+  return player() !== null && firstRunActive(store.data);
+}
+
+/** BEGIN at the end of the chart intro: onboarded, and the first run starts at today's reading. */
+export function beginFirstRun(today: number): void {
+  const next = withFirstRunBegun(store.data, today);
+  if (next !== store.data) store.set(next);
+}
+
+/** Saves the step the first run is at. Call it before leaving the screen for a detour. */
+export function setFirstRunStep(step: FirstRunStep): void {
+  const next = withFirstRunStep(store.data, step);
+  if (next !== store.data) store.set(next);
+}
+
+/** LATER TONIGHT: ends the first run and dots the title's JOURNAL for today. */
+export function leavePageForLater(today: number): void {
+  store.set(withPageLeftForLater(store.data, today));
+}
+
+/** Tonight's Sky has its one Learn offer to make today. */
+export function learnOffer(today: number): boolean {
+  return learnOfferDue(store.data, today);
+}
+
+/** The title's LEARN item wears the dot today. */
+export function learnDot(today: number): boolean {
+  return learnDotOn(store.data, today);
+}
+
+/** The title's JOURNAL item wears the dot today; `hasPage` is whether tonight has a page. */
+export function journalDot(today: number, hasPage: boolean): boolean {
+  return journalDotOn(store.data, today, hasPage);
 }
 
 /** Fires on load and on every change, and survives `loadSave` / `useMemorySave`. Returns an unsubscribe function. */

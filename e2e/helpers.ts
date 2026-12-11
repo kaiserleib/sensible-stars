@@ -75,6 +75,7 @@ export interface SaveProbe {
   streak: { day: number; length: number; best: number };
   tonight: { day: number };
   small: { day: number; id: string; state: string } | null;
+  firstRun: { step: string; day: number; later: number };
 }
 
 interface CssPoint {
@@ -459,10 +460,34 @@ export async function storedPlayer(page: Page, query = ''): Promise<void> {
       throw new Error('the player was not added');
     }
     meta.markSeen('onboarded');
+    // Past the first run, as anyone who has used the app for a while is.
+    meta.setFirstRunStep('done');
     await meta.flushSave();
   })()`);
   await page.goto(`/?mute${query}`);
   await waitForScene(page, 'TitleScene');
+}
+
+/**
+ * A stored player who has just finished the chart intro: the same Juniper, onboarded today
+ * with the first run ahead of her. Ends on the first run's first card.
+ */
+export async function storedFirstRun(page: Page, query = ''): Promise<void> {
+  await page.goto(`/?mute${query}`);
+  await waitForScene(page, 'OnboardingScene');
+  await page.evaluate(`(async () => {
+    const load = ${LOAD};
+    const meta = await load('/src/meta/index.ts');
+    const dev = await load('/src/ui/debugSaves.ts');
+    const p = dev.DEBUG_PEOPLE[0];
+    if (meta.addPerson({ name: p.name, kind: p.kind, birth: p.birth }) !== 0) {
+      throw new Error('the player was not added');
+    }
+    meta.beginFirstRun(meta.today());
+    await meta.flushSave();
+  })()`);
+  await page.goto(`/?mute${query}`);
+  await waitForScene(page, 'FirstRunScene');
 }
 
 /** Opens the page again on the stored save, once pending writes are in storage. */

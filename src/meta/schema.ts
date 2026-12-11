@@ -10,8 +10,10 @@ import {
   type Person,
   type PersonKind,
 } from '../sim/types';
+import { today as clockToday } from './day';
 
-export const SAVE_VERSION = 1;
+/** 2 added `firstRun` (the first run as a saved sequence); 1 had none. */
+export const SAVE_VERSION = 2;
 
 /** The player's person id. */
 export const PLAYER_ID = 0;
@@ -70,6 +72,27 @@ export interface SaveStats {
   journalNights: number;
 }
 
+/** The first run, in order (docs/design.md → "The first run"). `done` is every day after it. */
+export const FIRST_RUN_STEPS = [
+  'reading',
+  'tour.journal',
+  'tour.people',
+  'tour.learn',
+  'add',
+  'page',
+  'done',
+] as const;
+export type FirstRunStep = (typeof FIRST_RUN_STEPS)[number];
+
+/** Where the player is in the first run. It is saved, so a reload or a detour resumes it. */
+export interface FirstRun {
+  step: FirstRunStep;
+  /** The day the chart intro was finished, or `NEVER`. The Learn offer counts from it. */
+  day: number;
+  /** The day tonight's page was left for LATER TONIGHT, or `NEVER`. */
+  later: number;
+}
+
 export interface SaveData {
   version: number;
   settings: Settings;
@@ -92,6 +115,7 @@ export interface SaveData {
   stats: SaveStats;
   /** The last day a journal page earned its XP, or `NEVER`. */
   journalDay: number;
+  firstRun: FirstRun;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
@@ -118,6 +142,7 @@ export function createDefaultSave(): SaveData {
     seen: {},
     stats: { readings: 0, questions: 0, right: 0, journalNights: 0 },
     journalDay: NEVER,
+    firstRun: { step: 'reading', day: NEVER, later: NEVER },
   };
 }
 
@@ -354,8 +379,30 @@ function normalizeSeen(v: unknown): Record<string, true> {
   return out;
 }
 
-/** Coerces anything into a valid SaveData: bad fields defaulted, bad entries and unknown fields dropped. */
-export function normalize(raw: unknown): SaveData {
+/**
+ * The first run as stored, or, for a save with none (version 1, or a damaged field), the
+ * migration: someone already onboarded has finished it and is never sent through the tour,
+ * dated from the last day that counted for their streak, else from `today`; anyone else
+ * has not started.
+ */
+export function normalizeFirstRun(
+  v: unknown,
+  onboarded: boolean,
+  streakDay: number,
+  today: number,
+): FirstRun {
+  if (isObj(v) && (FIRST_RUN_STEPS as readonly unknown[]).includes(v.step)) {
+    return { step: v.step as FirstRunStep, day: dayOf(v.day), later: dayOf(v.later) };
+  }
+  if (!onboarded) return { step: 'reading', day: NEVER, later: NEVER };
+  return { step: 'done', day: streakDay !== NEVER ? streakDay : dayOf(today), later: NEVER };
+}
+
+/**
+ * Coerces anything into a valid SaveData: bad fields defaulted, bad entries and unknown
+ * fields dropped, and an older version migrated. `today` dates a migrated first run.
+ */
+export function normalize(raw: unknown, today: number = clockToday()): SaveData {
   const r = isObj(raw) ? raw : {};
   const people = normalizePeople(r.people);
   const stats = isObj(r.stats) ? r.stats : {};
@@ -363,6 +410,9 @@ export function normalize(raw: unknown): SaveData {
   let nextId = count(r.nextPersonId);
   // Ids are never reused, so the counter can't sit at or below one in use.
   for (const p of people) nextId = Math.max(nextId, p.id + 1);
+  const streak = normalizeStreak(r.streak);
+  const seen = normalizeSeen(r.seen);
+  const onboarded = seen.onboarded === true && people.some((p) => p.id === PLAYER_ID);
   return {
     version: SAVE_VERSION,
     settings: normalizeSettings(r.settings),
@@ -371,12 +421,12 @@ export function normalize(raw: unknown): SaveData {
     memory: normalizeMemory(r.memory),
     progress: normalizeProgress(r.progress),
     xp: count(r.xp),
-    streak: normalizeStreak(r.streak),
+    streak,
     tonight: { day: dayOf(tonight.day) },
     small: normalizeSmall(r.small),
     kept: count(r.kept),
     stargazingBest: count(r.stargazingBest),
-    seen: normalizeSeen(r.seen),
+    seen,
     stats: {
       readings: count(stats.readings),
       questions: count(stats.questions),
@@ -384,6 +434,7 @@ export function normalize(raw: unknown): SaveData {
       journalNights: count(stats.journalNights),
     },
     journalDay: dayOf(r.journalDay),
+    firstRun: normalizeFirstRun(r.firstRun, onboarded, streak.day, today),
   };
 }
 
@@ -391,7 +442,7 @@ export function normalize(raw: unknown): SaveData {
  * Parses a stored blob. Throws SaveFormatError on invalid JSON or a non-object;
  * the caller treats that as corruption. Anything else is repaired field by field.
  */
-export function parseSave(json: string): SaveData {
+export function parseSave(json: string, today?: number): SaveData {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
@@ -403,7 +454,7 @@ export function parseSave(json: string): SaveData {
     // A newer build wrote this; keep what we understand rather than wiping progress.
     console.warn(`Save version ${raw.version} read by a v${SAVE_VERSION} build`);
   }
-  return normalize(raw);
+  return normalize(raw, today);
 }
 
 export function serializeSave(save: SaveData): string {

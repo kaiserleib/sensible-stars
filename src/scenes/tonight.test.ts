@@ -5,8 +5,13 @@ import type { ScenePointer } from '../engine/scene';
 import { tonightReading } from '../lore';
 import {
   addPerson,
+  beginFirstRun,
   createDefaultSave,
+  firstRun,
   getSave,
+  hasSeen,
+  SEEN_LEARN_OFFER,
+  setFirstRunStep,
   openSmall,
   recordTonight,
   resetSaveForTests,
@@ -22,7 +27,7 @@ import { resetJournalForTests, savePage, useMemoryJournal } from '../meta/journa
 import { fixturePeople, fixtureSky } from '../sim/fixtures';
 import type { PersonChart } from '../sim/types';
 import { problems } from '../../tests/contentRules';
-import { TonightScene } from './TonightScene';
+import { TonightScene, type TonightData } from './TonightScene';
 import {
   checkinWhen,
   resumeIndex,
@@ -40,6 +45,8 @@ const flow = vi.hoisted(() => ({
   launch: vi.fn(),
   page: vi.fn(),
   tonight: vi.fn(),
+  firstRun: vi.fn(),
+  course: vi.fn(),
 }));
 vi.mock('./flow', () => ({ flow }));
 
@@ -125,6 +132,36 @@ describe('the pages of a night', () => {
     expect(tonightPages(view({ open: openSmall(save, DAY) }), BUSY)[0]).toBe('checkin');
   });
 
+  it("the first run's reading is the sky, the affirmation and the small thing, and stops", () => {
+    const open = { day: DAY - 1, id: 'rest.0', state: 'open' } as const;
+    const first = view({ firstRun: true, open, due: 5, learn: true });
+    expect(tonightPages(first, BUSY)).toEqual(['moon', 'transit', 'retro', 'affirmation', 'small']);
+    expect(tonightPages(view({ firstRun: true }), QUIET)).toEqual([
+      'moon',
+      'quiet',
+      'affirmation',
+      'small',
+    ]);
+  });
+
+  it('the Learn offer sits after the small thing and before the journal page', () => {
+    expect(tonightPages(view({ learn: true }), QUIET)).toEqual([
+      'moon',
+      'quiet',
+      'affirmation',
+      'small',
+      'learn',
+      'page',
+      'done',
+    ]);
+    expect(tonightPages(view({ learn: true, hasPage: true, due: 2 }), QUIET).slice(-3)).toEqual([
+      'small',
+      'learn',
+      'review',
+    ]);
+    expect(tonightPages(view({ learn: false }), QUIET)).not.toContain('learn');
+  });
+
   it('resumes on the last page', () => {
     expect(resumeIndex(['moon', 'quiet', 'affirmation', 'small', 'done'])).toBe(4);
     expect(resumeIndex([])).toBe(0);
@@ -161,10 +198,10 @@ describe('the words the screen adds', () => {
 
 const PLACE = { name: 'Helena, MT', lat: 46.59, lon: -112.04, tz: 'America/Denver', offsetMin: 0 };
 
-function open(day: number): TonightScene {
+function open(day: number, data?: TonightData): TonightScene {
   setDayOverride(day);
   const s = new TonightScene();
-  s.enter();
+  s.enter(data);
   return s;
 }
 
@@ -190,10 +227,12 @@ function tapSky(s: TonightScene): void {
   settle(s);
 }
 
-/** Turns pages with NEXT (and NOT TONIGHT) until `page` shows. */
+/** Turns pages with NEXT (and NOT THIS TIME, and NOT TONIGHT) until `page` shows. */
 function goTo(s: TonightScene, page: string): void {
   for (let i = 0; i < 12 && s.page() !== page; i++) {
-    press(s, s.page() === 'page' ? 'nottonight' : 'next');
+    const ids = s.menuItems().map((m) => m.id);
+    // A check-in waiting from yesterday is answered NOT THIS TIME on the way.
+    press(s, s.page() === 'page' ? 'nottonight' : ids.includes('not') ? 'not' : 'next');
   }
   expect(s.page()).toBe(page);
 }
@@ -262,6 +301,74 @@ describe('TonightScene', () => {
     s.onUi({ kind: 'pause' });
     settle(s);
     expect(flow.title).toHaveBeenCalledTimes(1);
+  });
+
+  it("the first run's reading: BACK before the small thing returns to the first run at this step", () => {
+    beginFirstRun(DAY);
+    const s = open(DAY, { firstRun: true });
+    expect(s.page()).toBe('moon');
+    press(s, 'next');
+    press(s, 'back');
+    expect(flow.firstRun).toHaveBeenCalledTimes(1);
+    expect(flow.title).not.toHaveBeenCalled();
+    expect(firstRun().step).toBe('reading');
+    expect(totalXp()).toBe(0);
+  });
+
+  it("the first run's reading counts the day as any night does, then goes on to the tour", () => {
+    beginFirstRun(DAY);
+    const s = open(DAY, { firstRun: true });
+    goTo(s, 'small');
+    // Recorded exactly as Tonight's Sky records it, so tomorrow's check-in works.
+    expect(totalXp()).toBe(XP.tonight);
+    expect(streak(DAY)).toBe(1);
+    expect(getSave().small).toMatchObject({ day: DAY, state: 'open' });
+    expect(smallOpen(DAY + 1)).not.toBeNull();
+    // The step is saved the moment the small thing shows: a reload resumes at the tour.
+    expect(firstRun().step).toBe('tour.journal');
+    // Nothing after the small thing: no page offer, no review, only the way on.
+    expect(s.menuItems().map((m) => m.id)).toEqual(['back', 'tour']);
+    tapSky(s);
+    expect(s.page()).toBe('small');
+    press(s, 'tour');
+    expect(flow.firstRun).toHaveBeenCalledTimes(1);
+    expect(flow.title).not.toHaveBeenCalled();
+  });
+
+  it('the Learn offer: not on day 2, once on day 3, START A LESSON opens the first lesson', () => {
+    beginFirstRun(DAY);
+    setFirstRunStep('done');
+    const early = open(DAY + 2);
+    goTo(early, 'small');
+    press(early, 'next');
+    expect(early.page()).toBe('page');
+    expect(hasSeen(SEEN_LEARN_OFFER)).toBe(false);
+
+    const s = open(DAY + 3);
+    goTo(s, 'small');
+    press(s, 'next');
+    expect(s.page()).toBe('learn');
+    expect(hasSeen(SEEN_LEARN_OFFER)).toBe(true);
+    press(s, 'lesson');
+    expect(flow.launch).toHaveBeenCalledWith({ lessonId: 'u1.1' });
+
+    // Never twice: the same night again, and the next one, go straight on.
+    for (const day of [DAY + 3, DAY + 4]) {
+      const again = open(day);
+      goTo(again, 'small');
+      press(again, 'next');
+      expect(again.page()).toBe('page');
+    }
+  });
+
+  it('the Learn offer: NOT NOW moves on without comment', () => {
+    beginFirstRun(DAY);
+    setFirstRunStep('done');
+    const s = open(DAY + 5);
+    goTo(s, 'learn');
+    press(s, 'notnow');
+    expect(s.page()).toBe('page');
+    expect(flow.launch).not.toHaveBeenCalled();
   });
 
   it('checks in yesterday, kept: XP, and on to tonight', () => {

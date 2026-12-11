@@ -30,6 +30,11 @@ describe('parseFlags', () => {
     expect([f.lesson, f.scene, f.day]).toEqual([null, null, null]);
   });
 
+  it('?scene=firstrun is a screen', () => {
+    expect(parseFlags('?scene=firstrun&step=add', true).scene).toBe('firstrun');
+    expect(parseFlags('?scene=firstrun', false).scene).toBeNull();
+  });
+
   it('?perf measures without the overlay', () => {
     const f = parseFlags('?perf', true);
     expect(f.perf).toBe(true);

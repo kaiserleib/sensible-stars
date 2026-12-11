@@ -5,6 +5,8 @@ import {
   streakLine,
   TITLE_ITEMS,
   TITLE_LABELS,
+  titleDot,
+  titleRoute,
   titleSet,
   tonightUnread,
 } from './titleModel';
@@ -52,10 +54,46 @@ describe('the menu', () => {
       'about',
     ]);
     for (const id of TITLE_ITEMS) expect(TITLE_LABELS[id]).toMatch(/^[A-Z' ]+$/);
+    expect(TITLE_LABELS.course).toBe('LEARN');
   });
 
   it("dots TONIGHT'S SKY until it has been read today", () => {
     expect(tonightUnread(false)).toBe(true);
     expect(tonightUnread(true)).toBe(false);
+  });
+});
+
+describe('where the title sends someone', () => {
+  it('no player, or a chart intro never finished: onboarding', () => {
+    expect(titleRoute(false, false)).toBe('onboarding');
+    // A first run cannot be done before the chart: the chart still comes first.
+    expect(titleRoute(false, true)).toBe('onboarding');
+  });
+
+  it('onboarded with part of the first run ahead: back to the first run', () => {
+    expect(titleRoute(true, false)).toBe('firstRun');
+  });
+
+  it('the first run done: the title', () => {
+    expect(titleRoute(true, true)).toBe('title');
+  });
+});
+
+describe('the dots', () => {
+  const none = { readToday: true, journal: false, learn: false };
+
+  it('nothing is dotted on an ordinary evening already read', () => {
+    for (const id of TITLE_ITEMS) expect(titleDot(id, none)).toBe(false);
+  });
+
+  it("TONIGHT'S SKY until it is read", () => {
+    expect(titleDot('tonight', { ...none, readToday: false })).toBe(true);
+  });
+
+  it("JOURNAL while tonight's page was left for later, LEARN while it is on offer", () => {
+    expect(titleDot('journal', { ...none, journal: true })).toBe(true);
+    expect(titleDot('course', { ...none, learn: true })).toBe(true);
+    const both = { ...none, journal: true, learn: true };
+    expect(TITLE_ITEMS.filter((id) => titleDot(id, both))).toEqual(['course', 'journal']);
   });
 });

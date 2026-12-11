@@ -5,7 +5,7 @@ import type { ScenePointer } from '../engine/scene';
 import { measure } from '../gfx/font';
 import { DUSK, GOLD as GOLD_RAMP, NIGHT, PAPER, PLUM, SLOT_TINTS } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { getSave, peopleCharts, player } from '../meta';
+import { getSave, markSeen, peopleCharts, player, SEEN_LEARN_OPENED } from '../meta';
 import type { UiEvent } from '../input';
 import {
   BANDS_GOLD,
@@ -74,7 +74,7 @@ interface Cell {
 }
 
 /**
- * The course path: a scrolling column of units, each with its lessons, its Checkpoint
+ * Learn, the course path: a scrolling column of units, each with its lessons, its Checkpoint
  * and its constellation; then the people's branches; then Stargazing. Tapping a reading
  * selects it, and the footer says what it is and starts it.
  */
@@ -101,6 +101,8 @@ export class CourseScene extends MenuScene {
       this.later(() => flow.onboarding());
       return;
     }
+    // Found: the title's LEARN no longer needs its dot.
+    markSeen(SEEN_LEARN_OPENED);
     const save = getSave();
     this.model = courseModel(peopleCharts(), save.progress, save.stargazingBest);
     this.rows = courseRows(this.model);
@@ -392,7 +394,7 @@ export class CourseScene extends MenuScene {
   }
 
   protected draw(r: Renderer): void {
-    drawBigText(r, 'THE COURSE', r.width / 2, 8, 2, BANDS_GOLD);
+    drawBigText(r, 'LEARN', r.width / 2, 8, 2, BANDS_GOLD);
     const s = this.scroll;
     s.begin(r);
     for (let i = s.first; i >= 0 && i <= s.last; i++) {

@@ -5,7 +5,15 @@ import { flags } from '../debug/flags';
 import { PAPER, PLUM } from '../gfx/palette';
 import type { Renderer, TextOpts } from '../gfx/renderer';
 import { readPlacement } from '../lore';
-import { createDefaultSave, markSeen, peopleCharts, useMemorySave, type SaveData } from '../meta';
+import {
+  beginFirstRun,
+  createDefaultSave,
+  firstRun,
+  peopleCharts,
+  today,
+  useMemorySave,
+  type SaveData,
+} from '../meta';
 import { useMemoryJournal } from '../meta/journalStore';
 import type { PersonChart } from '../sim/types';
 import { DIM, drawButton, drawReading, layoutReading, MenuScene, sfx } from '../ui';
@@ -21,6 +29,7 @@ import { drawWheel, type WheelFocus, type WheelSpec } from '../ui/wheel';
 import { flow } from './flow';
 import {
   acceptsTap,
+  BEGIN_LABEL,
   CAST,
   CAST_ROW_H,
   CAST_STRIP_H,
@@ -48,7 +57,10 @@ import {
 /** What the cast is opened with (`flow.cast`). */
 export interface CastData {
   personId: number;
-  /** After BEGIN or CONTINUE. Default: the course for the player, People for anyone else. */
+  /**
+   * After the last button. Default: today's reading (the first run's second step) for the
+   * player, People for anyone else.
+   */
   onDone?: () => void;
 }
 
@@ -107,14 +119,14 @@ function devCastSave(): SaveData {
 
 /**
  * A chart being cast: the wheel sweeps in, the planets land one by one, and for the player
- * the big three are named, a card a tap, before BEGIN. For anyone else it is the animation
- * and CONTINUE. A tap during the animation jumps to the finished wheel.
+ * the big three are named, a card a tap, before TODAY'S READING. For anyone else it is the
+ * animation and CONTINUE. A tap during the animation jumps to the finished wheel.
  */
 export class CastScene extends MenuScene {
   private person: PersonChart | null = null;
   private full = false;
   private s: CastState | null = null;
-  private done: () => void = () => flow.course();
+  private done: () => void = toReading;
   private leaving = false;
   /** The clock the wheel and the cast's sounds run on; a skip jumps it to the end. */
   private castT = 0;
@@ -144,7 +156,7 @@ export class CastScene extends MenuScene {
     const d = (data ?? { personId: 0 }) as CastData;
     const p = peopleCharts().find((c) => c.id === d.personId) ?? null;
     this.full = d.personId === 0;
-    this.done = d.onDone ?? (this.full ? () => flow.course() : () => flow.people());
+    this.done = d.onDone ?? (this.full ? toReading : () => flow.people());
     this.person = p;
     if (!p) {
       // Nobody to cast (a person deleted on the way here): go on as if it had been seen.
@@ -251,7 +263,8 @@ export class CastScene extends MenuScene {
     if (!castFinish(s)) return;
     sfx('ui_confirm');
     this.leaving = true;
-    if (this.full) markSeen('onboarded');
+    // Saved before leaving: a reload from here on resumes the first run, not the chart.
+    if (this.full) beginFirstRun(today());
     this.later(this.done);
   }
 
@@ -323,8 +336,14 @@ export class CastScene extends MenuScene {
       if (it) {
         buttonOpts.pressed = this.pressed(it.id);
         buttonOpts.t = this.t;
-        drawButton(r, it, it.id === 'begin' ? 'BEGIN' : 'CONTINUE', buttonOpts);
+        drawButton(r, it, it.id === 'begin' ? BEGIN_LABEL : 'CONTINUE', buttonOpts);
       }
     }
   }
+}
+
+/** The player's cast ends here: the reading, or wherever the first run has got to. */
+function toReading(): void {
+  if (firstRun().step === 'reading') flow.tonight({ firstRun: true });
+  else flow.firstRun();
 }

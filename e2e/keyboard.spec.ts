@@ -15,7 +15,7 @@ test('keyboard: a lesson played with 1-4 and Enter', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/?mute&save=mid&seed=e2e');
   await waitForScene(page, 'TitleScene');
-  // The menus take the keys too: down to THE COURSE, Enter, and Enter on the lesson.
+  // The menus take the keys too: down to LEARN, Enter, and Enter on the lesson.
   await expect.poll(() => scene<string>(page, 's.menu.focused?.id ?? ""')).toBe('tonight');
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => scene<string>(page, 's.menu.focused?.id ?? ""')).toBe('course');

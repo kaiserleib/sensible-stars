@@ -1,6 +1,7 @@
 // What the About screen says (docs/design.md → "Screens and flow" → About), in Vesper's
 // voice. Pure text, so a test can hold it to her rules.
 import game from '../../game.config.json';
+import type { ConfirmStep } from '../ui/settings';
 
 export interface AboutSection {
   heading: string;
@@ -75,8 +76,40 @@ export function aboutSections(name: string, version: string): AboutSection[] {
   ];
 }
 
+/**
+ * START OVER, at the very end of the text, under a heading of its own: the same wipe as
+ * Settings' DELETE EVERYTHING, asked once. It names everything that goes.
+ */
+export const START_OVER = {
+  heading: 'START OVER',
+  about: 'Clear this device and meet me again, from the first evening.',
+  button: 'START OVER',
+  confirm: {
+    title: 'START OVER?',
+    body: "This removes your chart, your people, your progress and your journal from this device. It can't be undone.",
+    keep: 'KEEP',
+    go: 'START OVER',
+  } satisfies ConfirmStep,
+} as const;
+
 export type AboutRow =
-  { kind: 'heading'; text: string } | { kind: 'text'; text: string } | { kind: 'gap' };
+  | { kind: 'heading'; text: string }
+  | { kind: 'text'; text: string }
+  | { kind: 'gap' }
+  /** A button in the text: START OVER. */
+  | { kind: 'action'; id: 'startover'; text: string };
+
+/** The rows that follow the sections: the START OVER heading, its one line, its button. */
+export function startOverRows(wrap: (text: string) => readonly string[]): AboutRow[] {
+  const out: AboutRow[] = [
+    { kind: 'gap' },
+    { kind: 'gap' },
+    { kind: 'heading', text: START_OVER.heading },
+  ];
+  for (const line of wrap(START_OVER.about)) out.push({ kind: 'text', text: line });
+  out.push({ kind: 'gap' }, { kind: 'action', id: 'startover', text: START_OVER.button });
+  return out;
+}
 
 /** The sections as rows of one line each; `wrap` breaks a paragraph into lines. */
 export function aboutRows(

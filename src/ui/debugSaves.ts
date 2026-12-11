@@ -4,7 +4,7 @@ import { LESSON } from '../content/timing';
 import type { DebugSaveId } from '../debug/flags';
 import { createRng, type Rng } from '../engine/rng';
 import { allItems, lessonSpec, unitLessons } from '../game/quiz';
-import { castPeople, createDefaultSave, today, type SaveData } from '../meta';
+import { castPeople, createDefaultSave, today, type FirstRunStep, type SaveData } from '../meta';
 import type { JournalPage } from '../meta/journal';
 import type { Memory, Person, PersonChart } from '../sim/types';
 
@@ -128,6 +128,7 @@ function mid(day: number): SaveData {
   s.seen = { onboarded: true, 'aboutPerson.1': true };
   s.stats = { readings: 9, questions: 94, right: 77, journalNights: 3 };
   s.journalDay = day - 2;
+  s.firstRun = { step: 'done', day: day - 9, later: -1 };
   return s;
 }
 
@@ -156,6 +157,7 @@ function all(day: number): SaveData {
   s.seen = { onboarded: true, 'aboutPerson.1': true, 'aboutPerson.2': true };
   s.stats = { readings: 58, questions: 655, right: 588, journalNights: 6 };
   s.journalDay = day - 1;
+  s.firstRun = { step: 'done', day: day - 40, later: -1 };
   return s;
 }
 
@@ -164,6 +166,19 @@ export function debugSave(id: DebugSaveId, day: number = today()): SaveData {
   if (id === 'mid') return mid(day);
   if (id === 'all') return all(day);
   return createDefaultSave();
+}
+
+/**
+ * `?scene=firstrun`: the sample player with a chart and nothing else, onboarded today and
+ * at `step` of the first run.
+ */
+export function debugFirstRun(step: FirstRunStep, day: number = today()): SaveData {
+  const s = createDefaultSave();
+  s.people = [person(0)];
+  s.nextPersonId = 1;
+  s.seen = { onboarded: true };
+  s.firstRun = { step, day, later: -1 };
+  return s;
 }
 
 interface SamplePage {

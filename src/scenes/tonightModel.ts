@@ -12,6 +12,7 @@ export const TONIGHT_PAGES = [
   'retro',
   'affirmation',
   'small',
+  'learn',
   'page',
   'review',
   'done',
@@ -29,21 +30,30 @@ export interface TonightView {
   hasPage: boolean;
   /** How many items the review would ask; 0 when nothing is due. */
   due: number;
+  /** The first run's reading: the sky, the affirmation and the small thing, and nothing else. */
+  firstRun?: boolean;
+  /** Tonight has the one Learn offer to make (`learnOffer(today)`). */
+  learn?: boolean;
 }
 
 /**
  * Tonight's pages in order. The last is `review` when something is due and `done`
- * otherwise. A night already read has no check-in: it opens on the Moon.
+ * otherwise. A night already read has no check-in: it opens on the Moon. The Learn offer,
+ * when it is due, comes after the small thing and before the journal's page. The first
+ * run's reading ends on the small thing: no check-in, no offers, no review.
  */
 export function tonightPages(
   view: TonightView,
   reading: Pick<TonightReading, 'transit' | 'retro'>,
 ): TonightPage[] {
   const pages: TonightPage[] = [];
-  if (view.open && !view.read) pages.push('checkin');
+  const first = view.firstRun === true;
+  if (view.open && !view.read && !first) pages.push('checkin');
   pages.push('moon', reading.transit ? 'transit' : 'quiet');
   if (reading.retro) pages.push('retro');
   pages.push('affirmation', 'small');
+  if (first) return pages;
+  if (view.learn) pages.push('learn');
   if (!view.hasPage) pages.push('page');
   pages.push(view.due > 0 ? 'review' : 'done');
   return pages;
@@ -57,6 +67,13 @@ export function resumeIndex(pages: readonly TonightPage[]): number {
 /** Every word the screen adds around the daily text. Vesper's rules bind these too. */
 export const TONIGHT_TEXT = {
   heading: "TONIGHT'S SKY",
+  firstHeading: "TODAY'S READING",
+  toTour: 'A QUICK TOUR',
+  learnHeading: 'LEARN',
+  learnVesper: 'There are short lessons on your own chart, whenever you want them.',
+  learnLine: 'A few minutes each. The first is about your Sun and your Moon.',
+  startLesson: 'START A LESSON',
+  notNow: 'NOT NOW',
   back: 'BACK',
   next: 'NEXT',
   didIt: 'DID IT',

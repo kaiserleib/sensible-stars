@@ -173,7 +173,8 @@ export function castProgress(t: number, bodies: number): number {
 
 /**
  * `cast`: the animation. `ready`: the finished wheel, until a tap. `sun`, `moon`, `rising`:
- * one card each. `noTime`: what a birth time would add. `outro`: the last line and BEGIN.
+ * one card each. `noTime`: what a birth time would add. `outro`: the last line and the
+ * button on to today's reading (item `begin`).
  * `done`: the short cast's CONTINUE.
  */
 export type CastStep = 'cast' | 'ready' | 'sun' | 'moon' | 'rising' | 'noTime' | 'outro' | 'done';
@@ -289,8 +290,9 @@ export function stepCount(s: CastState): string {
 
 // --- What Vesper says while it happens ---
 
-export const OUTRO_LINE =
-  "That's the start of it. The course teaches you the rest, a few minutes at a time.";
+export const OUTRO_LINE = "That's the start of it. Now, what the sky is doing for you today.";
+/** The cast's last button, at the end of the player's own: on to the first run's reading. */
+export const BEGIN_LABEL = "TODAY'S READING";
 
 /** The noTime card. */
 export const NO_TIME_TITLE = 'WITH A BIRTH TIME';

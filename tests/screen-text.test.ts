@@ -70,6 +70,13 @@ describe('text that lives in code', () => {
     expect(prose.length).toBeGreaterThan(300);
     expect(prose.some((l) => l.text === 'CONTINUE')).toBe(true);
     expect(prose.some((l) => l.text.includes('Vesper suggests'))).toBe(true);
+    // The first run's cards, the Learn offer and START OVER live in scene models.
+    for (const text of ['SKIP THE TOUR', 'Who would you like to see beside you?', 'START OVER?'])
+      expect(
+        prose.some((l) => l.text === text),
+        text,
+      ).toBe(true);
+    expect(prose.some((l) => l.text.includes('short lessons on your own chart'))).toBe(true);
   });
 
   it('is printable ASCII wherever it could be drawn', () => {

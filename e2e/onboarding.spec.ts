@@ -12,8 +12,11 @@ import {
 } from './helpers';
 
 // A first launch, by touch: Vesper's two pages, the birth form, the chart being cast, the
-// big three, and BEGIN into the course.
-test('onboarding: Vesper, the form, the cast, the big three, the course', async ({ page }) => {
+// big three, then today's reading, the tour (skipped here; `firstrun.spec.ts` walks it) and
+// the title. The course is never pushed.
+test("onboarding: Vesper, the form, the cast, the big three, today's reading, the tour, the title", async ({
+  page,
+}) => {
   const errors = collectErrors(page);
   await page.goto('/?mute&save=fresh');
   await waitForScene(page, 'OnboardingScene');
@@ -37,7 +40,7 @@ test('onboarding: Vesper, the form, the cast, the big three, the course', async 
   expect(you?.name).toBe('Ada');
   expect(you?.birth).toMatchObject({ year: 1988, month: 4, day: 3, minute: 14 * 60 + 5 });
   expect((you?.birth.place as { name: string }).name).toMatch(/^Lisbon/);
-  // Not onboarded until BEGIN.
+  // Not onboarded until the cast's last button.
   expect((await save(page)).seen.onboarded).toBeUndefined();
 
   // The cast, then one card each for the Sun, the Moon and the rising sign.
@@ -48,10 +51,37 @@ test('onboarding: Vesper, the form, the cast, the big three, the course', async 
   });
   expect([...steps]).toEqual(expect.arrayContaining(['sun', 'moon', 'rising', 'outro']));
 
+  // TODAY'S READING: onboarded, the first run begun, and straight into the reading.
   await tapItem(page, 'begin', 'CastScene');
-  await waitForScene(page, 'CourseScene');
-  expect((await save(page)).seen.onboarded).toBe(true);
-  // The course opens on the first lesson.
-  expect(await scene<string>(page, 's.sel')).toBe('u1.1');
+  await waitForScene(page, 'TonightScene');
+  const begun = await save(page);
+  expect(begun.seen.onboarded).toBe(true);
+  expect(begun.firstRun.step).toBe('reading');
+  expect(begun.firstRun.day).toBeGreaterThan(0);
+  expect(await scene<boolean>(page, 's.first')).toBe(true);
+  const pages = await scene<string[]>(page, 's.pages');
+  expect(pages[0]).toBe('moon');
+  expect(pages.at(-1)).toBe('small');
+  expect(pages).not.toContain('page');
+
+  // The reading ends on the small thing, which counts the day and moves on to the tour.
+  await tapUntil(page, 'next', () => hasItem(page, 'tour'));
+  const read = await save(page);
+  expect(read.tonight.day).toBe(begun.firstRun.day);
+  expect(read.small).toMatchObject({ day: begun.firstRun.day, state: 'open' });
+  expect(read.firstRun.step).toBe('tour.journal');
+  await tapItem(page, 'tour', 'TonightScene');
+  await waitForScene(page, 'FirstRunScene');
+  const shown = (): Promise<string | null> => scene(page, 's.shown()');
+  expect(await shown()).toBe('tour.journal');
+
+  // SKIP THE TOUR, NOT NOW, LATER TONIGHT: the title, with nothing learned and no lesson begun.
+  await tapUntil(page, 'skip', async () => (await shown()) === 'add');
+  await tapUntil(page, 'notnow', async () => (await shown()) === 'page');
+  await tapUntil(page, 'later', async () => (await sceneName(page)) === 'TitleScene');
+  const done = await save(page);
+  expect(done.firstRun.step).toBe('done');
+  expect(done.progress.finished).toEqual([]);
+  expect(done.people).toHaveLength(1);
   expect(errors).toEqual([]);
 });

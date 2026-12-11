@@ -343,3 +343,75 @@ describe('starting over', () => {
     expect(getSave()).toEqual(stored);
   });
 });
+
+describe('the first run and Learn, through the store', () => {
+  afterEach(() => resetSaveForTests());
+
+  function chart(): void {
+    useMemorySave();
+    addPerson({
+      name: 'Juniper',
+      kind: 'friend',
+      birth: {
+        year: 1990,
+        month: 7,
+        day: 4,
+        minute: 615,
+        place: { name: 'Helena, MT', lat: 46.59, lon: -112.04, tz: 'America/Denver', offsetMin: 0 },
+      },
+    });
+  }
+
+  it('begins with the chart, is saved step by step, and ends', () => {
+    chart();
+    expect(meta.inFirstRun()).toBe(false);
+    meta.beginFirstRun(DAY);
+    expect(isOnboarded()).toBe(true);
+    expect(meta.firstRun()).toEqual({ step: 'reading', day: DAY, later: -1 });
+    expect(meta.inFirstRun()).toBe(true);
+    meta.setFirstRunStep('tour.people');
+    expect(getSave().firstRun.step).toBe('tour.people');
+    meta.setFirstRunStep('done');
+    expect(meta.inFirstRun()).toBe(false);
+  });
+
+  it('LATER TONIGHT dots JOURNAL today, until the page exists', () => {
+    chart();
+    meta.beginFirstRun(DAY);
+    meta.leavePageForLater(DAY);
+    expect(meta.firstRun()).toEqual({ step: 'done', day: DAY, later: DAY });
+    expect(meta.journalDot(DAY, false)).toBe(true);
+    expect(meta.journalDot(DAY, true)).toBe(false);
+    expect(meta.journalDot(DAY + 1, false)).toBe(false);
+  });
+
+  it('the Learn offer: day 3, once, and the dot until Learn is opened', () => {
+    chart();
+    meta.beginFirstRun(DAY);
+    meta.setFirstRunStep('done');
+    expect(meta.learnOffer(DAY + 2)).toBe(false);
+    expect(meta.learnDot(DAY + 2)).toBe(false);
+    expect(meta.learnOffer(DAY + 3)).toBe(true);
+    expect(meta.learnDot(DAY + 3)).toBe(true);
+    markSeen(meta.SEEN_LEARN_OFFER);
+    expect(meta.learnOffer(DAY + 3)).toBe(false);
+    expect(meta.learnDot(DAY + 3)).toBe(true);
+    markSeen(meta.SEEN_LEARN_OPENED);
+    expect(meta.learnDot(DAY + 3)).toBe(false);
+  });
+
+  it('a stored save from before the first run loads as done', async () => {
+    chart();
+    const old = { ...getSave(), version: 1 } as Record<string, unknown>;
+    delete old.firstRun;
+    old.seen = { onboarded: true };
+    old.streak = { day: DAY - 2, length: 1, best: 1 };
+    const { MemoryStorage } = await import('../platform/web/storage');
+    const mem = new MemoryStorage();
+    await mem.set(meta.SAVE_KEY, JSON.stringify(old));
+    const loaded = await new meta.SaveStore(mem).load();
+    expect(loaded.version).toBe(2);
+    expect(loaded.people.map((p) => p.name)).toEqual(['Juniper']);
+    expect(loaded.firstRun).toEqual({ step: 'done', day: DAY - 2, later: -1 });
+  });
+});

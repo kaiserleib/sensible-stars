@@ -246,8 +246,9 @@ A scene, not a reading, followed by an optional review reading. Rewards once per
 4. **A retrograde note** if Mercury, Venus or Mars is retrograde (the first of those).
 5. **The affirmation:** from the set for the Moon's element tonight, index `(day × 7 + sunSignIndex) mod 24`.
 6. **The small thing:** its kind from the transit planet (Sun `outside`, Mercury `say`, Venus `connect`, Mars `move`, Jupiter `notice`, Saturn `sleep` on even days and `tidy` on odd) or, on a quiet sky, from the Moon's element (fire `move`, earth `tidy`, air `connect`, water `rest`); index `(day × 4 + sunSignIndex) mod 15`. It becomes the open small thing.
-7. **The page:** "Tonight's page is ready when you are." WRITE opens the journal's page for tonight (see "The journal"); NOT TONIGHT moves on. Shown only if tonight has no page yet.
-8. **The review:** if anything is due, REVIEW (n) starts a Tonight's review reading; otherwise DONE. Either way the day counts for the streak and the +30 once step 6 is reached. CONTINUE on the review's results comes back to this last page (as WRITE does from the journal), not to the Moon again.
+7. **The Learn offer**, once, from the third day after the chart was finished, if no lesson has ever been finished (see "The first run"): START A LESSON or NOT NOW.
+8. **The page:** "Tonight's page is ready when you are." WRITE opens the journal's page for tonight (see "The journal"); NOT TONIGHT moves on. Shown only if tonight has no page yet.
+9. **The review:** if anything is due, REVIEW (n) starts a Tonight's review reading; otherwise DONE. Either way the day counts for the streak and the +30 once step 6 is reached. CONTINUE on the review's results comes back to this last page (as WRITE does from the journal), not to the Moon again.
 
 **Streak:** days in a row on which Tonight's Sky was read, a journal page was saved or any reading was finished. Missing a day resets it. No freezes, no nagging.
 
@@ -302,10 +303,10 @@ Moods (which pose is drawn): `calm`, `pleased`, `thinking`, `sleepy`.
 
 Buffer coordinates, 240 wide, 400 to 520 tall. Every screen has the night sky behind it.
 
-- **Boot → Title.** The logo, Vesper with a line, and the menu: TONIGHT'S SKY (with a dot when unread today), THE COURSE, JOURNAL, MY CHART, PEOPLE, STATS, SETTINGS, ABOUT. The streak and rank sit under the logo. First launch goes to Onboarding instead.
-- **Onboarding.** Vesper, two pages. Then the birth form for the player: name, date, time (with I DON'T KNOW), place. Then the cast: the wheel spins up over 2.4 s, the planets drop in one every 0.15 s, and the big three are named one per tap. Then the Course.
+- **Boot → Title.** The logo, Vesper with a line, and the menu: TONIGHT'S SKY (with a dot when unread today), LEARN (with a dot while it is on offer, see "The first run"), JOURNAL (with a dot on the evening tonight's page was left for later), MY CHART, PEOPLE, STATS, SETTINGS, ABOUT. The streak and rank sit under the logo. First launch goes to Onboarding instead, and until the first run is finished the title sends the player back to it.
+- **Onboarding** (the chart; step 1 of "The first run"). Vesper, two pages. Then the birth form for the player: name, date, time (with I DON'T KNOW), place. Then the cast: the wheel spins up over 2.4 s, the planets drop in one every 0.15 s, and the big three are named one per tap. Its last button is TODAY'S READING, which goes on to the rest of the first run. It never goes to the lessons.
 - **Birth form** (a scene of its own, used for the player and for people): one field per row; date as three steppers (day, month, year); time as two steppers and an AM/PM toggle (24-hour is a setting); place as a search field with up to 6 results, or manual entry.
-- **The Course.** A vertical path of unit nodes, each with its lessons as dots and its constellation once earned; person branches are listed after unit 8 under "The people in your sky", one row per person. Tapping an open lesson shows its title and START.
+- **Learn** (the course; the screen's heading is LEARN). A vertical path of unit nodes, each with its lessons as dots and its constellation once earned; person branches are listed after unit 8 under "The people in your sky", one row per person. Tapping an open lesson shows its title and START.
 - **Reading** (`GameScene`), top to bottom: the HUD row (progress, candles for misses in a Checkpoint or Stargazing, pause), the mini wheel (88 px) with Vesper and her bubble beside it, the card, the options.
 - **Results:** right out of asked, XP with the bonuses listed, items that moved up (up to 6, with their new strength name), a constellation if one was earned, Vesper's line; AGAIN (a Checkpoint that was failed), CONTINUE.
 - **My Chart:** the wheel, large (200 px). Tap a glyph for its three-part card; under the wheel a scrolling list of every placement ("Moon · Capricorn 14° · 6th house"). A second page lists the natal aspects. Glyphs are tinted by how well their items are known (the average strength of that body's items: pale to gold).
@@ -313,12 +314,28 @@ Buffer coordinates, 240 wide, 400 to 520 tall. Every screen has the night sky be
 - **The two of you** (synastry): the two wheels, the player's inside and the other's outside, with lines for the top five aspects; a list of them; tap one for its three-part card.
 - **Stats:** rank and XP, streak and best streak, small things kept, nights with a journal page, items by strength (a six-bar histogram), constellations, Stargazing best.
 - **Settings:** music volume, sound volume, haptics, 24-hour time, reset progress (keeps people), delete everything. Both resets ask twice.
-- **About:** what the app is (the positions are astronomy; the meanings are tradition; the advice is the kind that helps anyone), that it is not medical advice or therapy, where to turn ("If you are in danger or thinking of harming yourself, call your local emergency number. In the US, call or text 988."), the privacy line (nothing leaves this device), credits (astronomy-engine, GeoNames), version, and the privacy policy link.
+- **About:** what the app is (the positions are astronomy; the meanings are tradition; the advice is the kind that helps anyone), that it is not medical advice or therapy, where to turn ("If you are in danger or thinking of harming yourself, call your local emergency number. In the US, call or text 988."), the privacy line (nothing leaves this device), credits (astronomy-engine, GeoNames), version, and the privacy policy link. At the very end of the text, under its own heading, START OVER (see "The first run").
 - **Pause:** RESUME, SETTINGS, LEAVE (asks once; XP so far is kept, the lesson is not counted).
+
+## The first run
+
+What a new player meets, in order. The lessons are not part of it: the app is a chart, a daily reading and a journal first, and the course is there for whoever wants it.
+
+1. **Your chart.** Onboarding, as above: Vesper's two pages, the birth form, the cast, the big three. TODAY'S READING ends it.
+2. **Today's reading.** Tonight's Sky under the heading TODAY'S READING: the Moon, the transit (or a quiet sky), any retrograde note, the affirmation, the small thing. No check-in, no journal offer, no review, no Learn offer. It counts the day exactly as Tonight's Sky does (the +30, the streak, the open small thing), so tomorrow's check-in works. Its last button is A QUICK TOUR.
+3. **A quick tour.** Three cards, one at a time, each with Vesper, a heading, two or three short lines, TRY IT, NEXT and a quiet SKIP THE TOUR, counted "1 OF 3". The Journal (one page a night, a prompt from the sky, private to this device), People (add a partner, a friend, family; see the two charts together), Learn (short lessons on your own chart and the zodiac, a few minutes at a time, whenever you want them). TRY IT opens that screen; BACK from it continues with the next card.
+4. **Add someone.** "Who would you like to see beside you?" ADD SOMEONE opens the birth form for a new person, then their short cast, then step 5; CANCEL in the form asks again; NOT NOW goes on. Left out if someone was already added during the tour.
+5. **Tonight's page.** Tonight's actual journal prompt, with WRITE NOW (the page, then the title) and LATER TONIGHT (the title). Either ends the first run. Left out if tonight already has a page. After LATER TONIGHT the title's JOURNAL wears the unread dot for the rest of that day, until tonight's page exists; Tonight's Sky keeps offering the page as it does on any night.
+
+**It is a saved sequence** (`firstRun` in the save: the step, and the day the chart was finished). Each button saves the step it leads to before anything else happens, and the reading saves the tour as next the moment the small thing is reached. So a reload resumes at the same card, and BACK from any detour, which lands on the title, returns to the first run at its current step. BACK in the reading before the small thing returns to a card that offers the reading again (READ IT). Nobody who used the app before the first run existed is sent through it.
+
+**Learn is offered, never pushed.** From the third day after the chart was finished (`today - firstRun.day >= 3`), to someone who has never finished a lesson, Tonight's Sky has one extra page after the small thing: Vesper says there are short lessons on the player's own chart whenever they want them, with START A LESSON (the next lesson on the path, which returns to Learn) and NOT NOW. It is shown once, whichever is tapped. From the same day the title's LEARN wears the dot, until a lesson is finished or the Learn screen is opened (from the tour's TRY IT as much as from the menu). Opening Learn works from the first minute. RESET PROGRESS does not replay the first run, though it does allow the offer to be made once more.
+
+**START OVER** (About, at the end of the text) asks once, naming what goes: "This removes your chart, your people, your progress and your journal from this device. It can't be undone." START OVER or KEEP. It does what Settings' DELETE EVERYTHING does, with one question instead of two, and goes to Onboarding; it is there so that the first run can be met again.
 
 ## Save data (`src/meta`)
 
-Version 1. Everything is normalized on load.
+Version 2 (version 1 had no `firstRun`). Everything is normalized on load, and an older save is migrated there.
 
 - `settings`: `music` 0..1 (default 0.5), `sfx` 0..1 (default 0.8), `haptics` (true), `clock24` (false).
 - `people`: an array of `{ id, name, kind, birth }`, the player first; `nextPersonId`.
@@ -327,7 +344,8 @@ Version 1. Everything is normalized on load.
 - `xp`; `streak`: `{ day, length, best }`.
 - `tonight`: `{ day }` (the last day read); `small`: `{ day, id, state: 'open' | 'kept' | 'skipped' | 'expired' } | null`; `kept` total.
 - `stargazingBest`.
-- `seen`: flags for one-time moments (`onboarded`, `aboutPerson.<P>`).
+- `seen`: flags for one-time moments (`onboarded`, `aboutPerson.<P>`, `learnOffer` once Tonight's Sky has made its Learn offer, `learnOpened` once the Learn screen has been opened).
+- `firstRun`: `{ step, day, later }`. `step` is `reading`, `tour.journal`, `tour.people`, `tour.learn`, `add`, `page` or `done`; `day` is the day the chart intro was finished (-1: never); `later` is the day tonight's page was left for LATER TONIGHT (-1: never). **Migration:** a save with no `firstRun` that is already onboarded gets `step: done` and `day` = its `streak.day` when that is a real day, else today; any other gets `reading` and -1. RESET PROGRESS keeps it.
 - `stats`: readings finished, questions answered, right answers, nights with a journal page.
 - `journalDay`: the last day a page earned its XP.
 - The journal itself is not in this object: `src/meta/journal.ts` keeps it under its own keys, `journal.<YYYY-MM>` → that month's pages.
@@ -340,7 +358,7 @@ Sound effects (ids are a contract): `ui_move`, `ui_confirm`, `ui_back` (the scaf
 
 ## Dev moments
 
-`?lesson=<id>` boots into that reading with the `?save=all` save; `?t=N` skips N questions in (answered right). `?scene=chart|people|pair|tonight|course|stats|about|onboarding|form|journal|page|cast` boots to that screen. `?day=N` overrides today's day number. `?save=fresh|mid|all` (`src/ui/debugSaves.ts`): `fresh` has nobody in it; `mid` is a player in unit 3 with one person, a mixed memory, a streak of 4, yesterday's small thing still open and three journal pages; `all` is a player and two people, everything passed, memory mostly strong with about a tenth due today, and six journal pages. The sample people are fictional (Juniper, Sol, and Wren, whose birth time is not known), born in real cities from the table. A dev save and its journal live in memory and never touch what is stored.
+`?lesson=<id>` boots into that reading with the `?save=all` save; `?t=N` skips N questions in (answered right). `?scene=chart|people|pair|tonight|course|stats|about|onboarding|form|journal|page|cast|firstrun` boots to that screen. `?scene=firstrun` is the first run on a throwaway save (the sample player, onboarded today) at step `reading`; `&step=tour.journal|tour.people|tour.learn|add|page` picks the card. `?day=N` overrides today's day number. `?save=fresh|mid|all` (`src/ui/debugSaves.ts`): `fresh` has nobody in it, so it is a first launch and the whole first run; `mid` and `all` are past the first run (`firstRun.step` is `done`). `mid` is a player in unit 3 with one person, a mixed memory, a streak of 4, yesterday's small thing still open and three journal pages; `all` is a player and two people, everything passed, memory mostly strong with about a tenth due today, and six journal pages. The sample people are fictional (Juniper, Sol, and Wren, whose birth time is not known), born in real cities from the table. A dev save and its journal live in memory and never touch what is stored.
 
 ## Balance
 
