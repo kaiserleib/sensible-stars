@@ -25,5 +25,5 @@ Every feature ticket is merged; build, 1,273 tests, lint and the 10 e2e smoke te
 - Journal text with accents or emoji is stored and exported intact but draws as gaps (the pixel font is ASCII).
 - An existing journal page opens read-only first (two taps to the keyboard).
 - Other people's slow planets, Midheaven and node are listed without reading cards.
-- EXPORT on the native shell says it arrives with the app version (stage 7).
+- EXPORT on the native shell says it arrives with the app version (stage 7). *(Done at stage 7: EXPORT opens the share sheet in the apps.)*
 - Nobody has heard the music or sounds, and nothing has run on a real phone: put both at the top of your human-judgment list.

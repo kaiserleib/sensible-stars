@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { likelyHasKeyboard, openExternal } from './external';
+import { likelyHasKeyboard, openExternal, shareTextFile } from './external';
 
 const media = (coarse: boolean) => ({
   matchMedia: (q: string) => ({ matches: q === '(pointer: coarse)' && coarse }),
@@ -31,5 +31,36 @@ describe('openExternal', () => {
         },
       }),
     ).not.toThrow();
+  });
+});
+
+describe('shareTextFile', () => {
+  it('hands the share sheet one text file with the given name', async () => {
+    const seen: File[] = [];
+    const g = {
+      navigator: {
+        canShare: () => true,
+        share: (d: { files: File[] }) => {
+          seen.push(...d.files);
+          return Promise.resolve();
+        },
+      },
+    };
+    expect(await shareTextFile('pages.txt', 'one\ntwo', g)).toBe('shared');
+    expect(seen.length).toBe(1);
+    expect(seen[0]?.name).toBe('pages.txt');
+    expect(seen[0]?.type).toBe('text/plain');
+    expect(await seen[0]?.text()).toBe('one\ntwo');
+  });
+
+  it('tells a closed sheet from a device that cannot share', async () => {
+    const rejecting = (name: string) => ({
+      navigator: { share: () => Promise.reject(Object.assign(new Error('no'), { name })) },
+    });
+    expect(await shareTextFile('p.txt', 'x', rejecting('AbortError'))).toBe('cancelled');
+    expect(await shareTextFile('p.txt', 'x', rejecting('NotAllowedError'))).toBe('unavailable');
+    expect(await shareTextFile('p.txt', 'x', {})).toBe('unavailable');
+    const refuses = { navigator: { canShare: () => false, share: () => Promise.resolve() } };
+    expect(await shareTextFile('p.txt', 'x', refuses)).toBe('unavailable');
   });
 });

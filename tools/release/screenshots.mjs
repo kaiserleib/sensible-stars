@@ -5,7 +5,6 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import process from 'node:process';
-import { installBot } from '../autopilot.mjs';
 
 const BASE = process.env.SHOT_URL ?? 'http://localhost:5141';
 const OUT = process.argv[2] ?? 'store/screenshots';
@@ -14,11 +13,9 @@ const OUT = process.argv[2] ?? 'store/screenshots';
 const SIZES = {
   ios: { width: 430, height: 932 },
   android: { width: 360, height: 640 },
-  // App Store 13" iPad (2048x2732).
-  ipad: { width: 1024, height: 1366, scale: 2 },
+  // App Store 13" iPad (2064x2752).
+  ipad: { width: 1032, height: 1376, scale: 2 },
 };
-
-const TITLE = 'TitleScene';
 
 const sceneIs = (page, name) =>
   page.waitForFunction((n) => window.__scene?.name() === n, name, { timeout: 20_000 });
@@ -37,35 +34,101 @@ async function tap(page, prefix) {
   await page.touchscreen.tap(at.x, at.y);
 }
 
-/** The god bot on the controls of the reading that `?lesson=` booted into. */
-async function play(page) {
-  await page.waitForFunction(() => !!window.__game?.world);
-  await page.evaluate(installBot, {});
+const JOURNAL_LINES =
+  'To leave my phone in the kitchen and read ten pages before bed.\n\n' +
+  'Small enough to keep, I think. Today I said I would call Wren back and I did, ' +
+  'and it took four minutes. The thing I was putting off was smaller than the putting off.';
+
+/** Waits until Vesper has finished typing: `expr` is the bubble's typed fraction, 0..1. */
+const settled = (page, ms = 2500) => page.waitForTimeout(ms);
+
+/** Taps NEXT in Tonight's Sky until the page named `want` is up. */
+async function tonightPage(page, want) {
+  await sceneIs(page, 'TonightScene');
+  for (let i = 0; i < 12; i++) {
+    const at = await page.evaluate(() => window.__scene.flow.top().page());
+    if (at === want) return;
+    // The check-in, when a small thing from an earlier day is open, is answered DID IT.
+    const did = await page.evaluate(() => window.__scene.items().some((i) => i.id === 'did'));
+    await tap(page, did ? 'did' : 'next');
+    await page.waitForTimeout(900);
+  }
+  throw new Error(`Tonight's Sky never reached "${want}"`);
 }
 
 /**
- * The app's photogenic moments: `query` is the dev flags that boot nearest to one
- * (docs/tech-stack.md → "Dev URL flags"; `?mute` is added), and `ready` takes the page
- * the rest of the way and returns when the shot can be taken. The store ticket chooses
- * among them, orders them and writes the captions.
+ * The store page's six moments, in store order: `query` is the dev flags that boot
+ * nearest to one (docs/tech-stack.md → "Dev URL flags"; `?mute` is added), and `ready`
+ * takes the page the rest of the way and returns when the shot can be taken. Everyone
+ * shown is one of the dev saves' fictional people.
  */
 const SHOTS = [
   {
-    // The chart being cast: the finished wheel, and Vesper saying so.
+    // The chart cast: the finished wheel, Vesper, and the first of the big three read out.
     name: '1-cast',
     query: 'scene=cast&seed=shot1',
     ready: async (page) => {
       await sceneIs(page, 'CastScene');
-      await page.waitForFunction(() => window.__scene.flow.top().step === 'ready', null, {
-        timeout: 20_000,
-      });
-      await page.waitForTimeout(2500);
+      const step = (want) =>
+        page.waitForFunction((s) => window.__scene.flow.top().step === s, want, {
+          timeout: 20_000,
+        });
+      await step('ready');
+      await settled(page);
+      await page.touchscreen.tap(215, 700);
+      await step('sun');
+      await settled(page);
     },
   },
   {
-    // A right answer: the option gold, the `why` on the card, Vesper pleased.
-    name: '2-answer',
-    query: 'lesson=u2.1&t=4&save=mid&seed=shot2',
+    // Today's reading: the affirmation, under tonight's Moon.
+    name: '2-today',
+    query: 'scene=tonight&save=all&seed=shot2',
+    ready: async (page) => {
+      await tonightPage(page, 'affirmation');
+      await settled(page, 1500);
+    },
+  },
+  {
+    // My Chart: the large wheel with the Moon picked out and its reading up.
+    name: '3-chart',
+    query: 'scene=chart&save=all',
+    ready: async (page) => {
+      await sceneIs(page, 'ChartScene');
+      await tap(page, 'row.body.moon');
+      await page.waitForTimeout(1200);
+    },
+  },
+  {
+    // The Two of You: the bi-wheel with one line drawn across it and its card.
+    name: '4-pair',
+    query: 'scene=pair&save=all',
+    ready: async (page) => {
+      await sceneIs(page, 'PairScene');
+      await page.waitForTimeout(600);
+      await tap(page, 'row.aspect.');
+      await page.waitForTimeout(1200);
+    },
+  },
+  {
+    // The journal: tonight's page, its prompt at the top and the field open under it.
+    name: '5-journal',
+    query: 'scene=page&save=all&seed=shot5',
+    ready: async (page) => {
+      await sceneIs(page, 'PageScene');
+      await tap(page, 'skip');
+      await tap(page, 'weather.1');
+      await tap(page, 'write');
+      // Nobody's real page: a few lines written for the shot.
+      await page.locator('textarea').fill(JOURNAL_LINES);
+      await settled(page, 1200);
+    },
+  },
+  {
+    // A lesson: a right answer, the option gold, the `why` on the card, Vesper pleased.
+    // She praises a right answer only now and then: this seed is one where she does.
+    name: '6-lesson',
+    query: 'lesson=u4.1&t=4&save=all&seed=f',
     ready: async (page) => {
       // Answered here, by a tap on the right option, not by the bot: the bot reads on
       // within the second, and this card has to stay up while the shot is taken.
@@ -85,46 +148,7 @@ const SHOTS = [
       });
       await page.touchscreen.tap(at.cssX, at.cssY);
       await phase('feedback');
-    },
-  },
-  {
-    // My Chart: the large wheel with the Moon picked out and its reading up.
-    name: '3-chart',
-    query: 'scene=chart&save=all',
-    ready: async (page) => {
-      await sceneIs(page, 'ChartScene');
-      await tap(page, 'row.body.moon');
-      await page.waitForTimeout(1200);
-    },
-  },
-  {
-    // The two of you: the bi-wheel with one line drawn across it.
-    name: '4-pair',
-    query: 'scene=pair&save=all',
-    ready: async (page) => {
-      await sceneIs(page, 'PairScene');
-      await page.waitForTimeout(600);
-      await tap(page, 'row.aspect.');
-      await page.waitForTimeout(1200);
-    },
-  },
-  {
-    // A constellation earned: the last question of a Checkpoint `mid` has not passed.
-    name: '5-constellation',
-    query: 'lesson=u3.cp&t=11&god&save=mid&seed=shot5',
-    ready: async (page) => {
-      await play(page);
-      await sceneIs(page, 'ResultsOverlay');
-      // The numbers count up, then the stars come out one by one and the lines join them.
-      await page.waitForTimeout(5000);
-    },
-  },
-  {
-    name: '6-title',
-    query: 'save=all',
-    ready: async (page) => {
-      await sceneIs(page, TITLE);
-      await page.waitForTimeout(2500);
+      await settled(page, 2200);
     },
   },
 ];

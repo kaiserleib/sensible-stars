@@ -58,7 +58,9 @@ If the game has progress worth protecting on the web, port the export/import cod
 
 `capacitor.config.ts`: `appId` (**permanent once a build is uploaded to a store**), `appName`, `webDir: dist`, SystemBars `hidden: true` with `insetsHandling: 'css'`, iOS `contentInset: 'never'`.
 
-**The native projects are not in the scaffold.** `ios/` and `android/` are generated at store time and then committed:
+`includePlugins` lists the plugins that go into the native projects. `@capgo/native-purchases` is installed but left out of that list: nothing is sold, so the app carries no StoreKit code (add it back on the day it sells something).
+
+**`ios/` is generated and committed** (stage 7, 2026-12-11); `android/` is not generated yet. They are made like this:
 
 ```sh
 npm run build
@@ -66,6 +68,8 @@ npx cap add ios && npx cap add android
 CAP_ASSETS=1 npm run build              # re-renders every launcher icon + splash PNG in place
 npx cap sync
 ```
+
+**What the iOS project is set to** (`ios/App/App/Info.plist`, `ios/App/App.xcodeproj/project.pbxproj`): bundle id `com.comedy302.sensiblestars`, display name "Sensible Stars", version 1.0.0 (`MARKETING_VERSION`, kept equal to `package.json` by `tests/pwa.test.ts`), build 1, iOS 15.0 or later, universal (`TARGETED_DEVICE_FAMILY = "1,2"`), portrait only on iPhone, all four orientations on iPad and no `UIRequiresFullScreen`, `UIStatusBarHidden`, `ITSAppUsesNonExemptEncryption` false, `LSApplicationCategoryType` `public.app-category.lifestyle`, and no usage-description keys (the four plugins need none). `ios/App/App/PrivacyInfo.xcprivacy` (added by hand to the project's resources) declares no tracking, no collected data, and the one required-reason API the app uses: UserDefaults, reason `CA92.1`, through Preferences. No Apple team id is in the project: `tools/release/ios.sh` passes it at export from `.env.local`. `ios/.gitignore` keeps build output (`App/build`, `DerivedData`, the copied `App/App/public`, the generated `capacitor.config.json`) out of git.
 
 Then make both portrait-only on phones:
 - **iOS** (`ios/App/App/Info.plist`): `UISupportedInterfaceOrientations` portrait only, `UIStatusBarHidden`. For a universal app, leave `UISupportedInterfaceOrientations~ipad` with all four and do not set `UIRequiresFullScreen`: iPad rotates freely and the game letterboxes (App Review asks for it). Set the display name, version and build number.
@@ -90,7 +94,9 @@ npx cap open ios | android              # open Xcode / Android Studio
 | Orientation | `@capacitor/screen-orientation` `lock({orientation:'portrait'})`, with the native manifests as the real guarantee. |
 | System bars | `SystemBars` (core in Capacitor 8) hidden at launch by config and again on every resume. |
 | Android back | `App` `backButton` is mapped to a synthetic Esc: it pauses in a run and goes back in menus, instead of closing the app. |
-| Store | `@capgo/native-purchases` behind `Platform.store` (`src/platform/capacitor/store.ts`): products, purchase, restore. Null on the web; `src/platform/web/devStore.ts` is a fake for dev. Nothing in the scaffold calls it yet (see "In-app purchases"). |
+| Store | `@capgo/native-purchases` behind `Platform.store` (`src/platform/capacitor/store.ts`): products, purchase, restore. Null on the web; `src/platform/web/devStore.ts` is a fake for dev. Nothing calls it, and the plugin's native half is not in the iOS project (`includePlugins`), so a call would reject (see "In-app purchases"). |
+| Links out | `openExternal()` (`src/platform/web/external.ts`) calls `window.open(url, '_blank')`. In the shell Capacitor answers that by handing the URL to iOS (`UIApplication.open`), so About → PRIVACY POLICY opens Safari and the web view stays where it was. |
+| Journal EXPORT | `shareTextFile()` (same file): `navigator.share({ files })` with the pages as `sensible-stars-journal.txt`, which opens the system share sheet (Save to Files, AirDrop, Mail). No plugin. Closing the sheet says nothing; a device that can't share a file gets one line saying so. The web build downloads the file instead. |
 
 ### Toolchain
 | | Needs |
@@ -101,15 +107,29 @@ npx cap open ios | android              # open Xcode / Android Studio
 
 Record what was actually built and run, and on what, in this file as you go: "builds" and "ran on a device" are different claims.
 
+**Built and run so far (2026-12-11, version 1.0.0, build 1; Xcode 26.6, iOS 26.5 simulators):**
+- **Simulator build** (`xcodebuild … -sdk iphonesimulator`, Debug) installed and launched with `xcrun simctl` on the **iPhone 17 Pro Max** and **iPad Pro 13-inch (M5)** simulators. Both boot to Vesper's first page. On the iPhone the canvas sits inside the safe areas, clear of the Dynamic Island and the home indicator, with nothing cut off; on the iPad in portrait it is letterboxed with bars at the sides.
+- **The first run, on the iPhone simulator.** `simctl` cannot tap, so the shell was pointed at the dev server for one run (`server.url` in the generated, untracked `capacitor.config.json`) and a throwaway page sent the taps as synthetic pointer events through the dev hooks: Vesper's pages, the birth form (the name and place fields with the iOS keyboard up, the city found in the bundled table), the cast, the big three, today's reading to the small thing. The save was written through Preferences (it is in the app container's UserDefaults plist).
+- **A save survives a relaunch.** The ordinary build, with the bundled files, was then installed over that one and launched: it opened on the first run's tour card, where the walk had stopped, not on Vesper's first page.
+- **No network.** The app process held no network sockets while running, and the bundled files have no call to a remote host.
+- **Unsigned Release archive** (`CODE_SIGNING_ALLOWED=NO archive`, the first step of `tools/release/ios.sh`) succeeds: `ios/App/build/App.xcarchive`, 2.5 MB app, version 1.0.0 (1), no usage-description keys.
+- **Store screenshots** taken from the dev server in headless Chromium (not from the simulator): 1290×2796 and 2064×2752.
+
+**Not done, not verified:**
+- No real iPhone or iPad has run the app. No signed export, no upload, nothing in App Store Connect or TestFlight.
+- **iPad landscape in the shell**: the simulator could not be rotated from the command line. The same layout at 1376×1032 in Chromium letterboxes with bars at the sides; that is a web check.
+- **About → PRIVACY POLICY and Journal → EXPORT need a real tap** (iOS ignores `window.open` and `navigator.share` from a synthetic event), so neither was seen working in the shell. What was checked: `navigator.canShare` accepts a text file in the shell's web view on iOS 26.5; the link is the same code path as Book Smart Blackjack's, which went through review. **Tap both on a device or in the Simulator by hand before submitting.** EXPORT on iOS 15 was not tried at all.
+- Audio, haptics, the pause on app switch, and Android: not checked.
+
 ## Device QA checklist (needs real phones)
 Fill in per game. Mark what was checked on a real device, what only in an emulator, and what not at all.
 
 - ☐ No scroll/zoom/selection (`touch-action:none` on the canvas; `overscroll-behavior:none` and `user-select:none` on the body).
-- ☐ Stick near the edges: the base is clamped 16 CSS px in (`STICK_EDGE_INSET_CSS`), clear of Android's back-swipe zone.
 - ☐ Auto-pause on app switch; no catch-up burst on return.
-- ☐ Notch / Dynamic Island / home indicator: HUD and stick clear of them.
+- ☐ Notch / Dynamic Island / home indicator: HUD clear of them (simulator: yes, iPhone 17 Pro Max; no real device).
 - ☐ Audio unlocks on the first tap (iOS silent switch: Web Audio follows the ringer).
-- ☐ Save survives an app kill.
+- ☐ Save survives an app kill (simulator: yes; no real device).
+- ☐ About → PRIVACY POLICY opens Safari; Journal → EXPORT opens the share sheet and Save to Files writes the file.
 - ☐ 10-minute battery/thermal session (`?debug` FPS after 10 min).
 - ☐ PWA install and offline launch on iOS Safari and Android Chrome.
 - ☐ iPad: rotates, letterboxes, tap targets still ≥ 44 pt.
@@ -137,12 +157,12 @@ Publisher: 302 Comedy LLC (Apple team id in `.env.local`, never in a tracked fil
 
 **Listing**
 - Copy, category, rating answers and review notes: `store/listing.md`. `node tools/release/asc-listing.mjs` pushes them to App Store Connect (safe to re-run; submits nothing).
-- Screenshots: `npx vite --port 5141`, then `node tools/release/screenshots.mjs` writes `store/screenshots/{ios,ipad,android}` (gitignored). Edit its `SHOTS` list: each is a URL using the "jump to moment" flags, flown by the sim bot. `node tools/release/asc-screenshot-set.mjs ios APP_IPHONE_67` (and `ipad APP_IPAD_PRO_3GEN_129`) uploads a set; `asc-screenshot.mjs <file>` replaces one.
+- Screenshots: `npx vite --port 5141`, then `node tools/release/screenshots.mjs` writes `store/screenshots/{ios,ipad,android}` (gitignored; `SHOT_PLATFORM=ios` takes one set, `SHOT_ONLY=journal` one shot). Its `SHOTS` list is the store page's six moments: each is a URL using the "jump to moment" flags, then taps through the dev hooks. `node tools/release/asc-screenshot-set.mjs ios APP_IPHONE_67` (and `ipad APP_IPAD_PRO_3GEN_129`) uploads a set; `asc-screenshot.mjs <file>` replaces one.
 - Play feature graphic (1024×500): `node tools/release/feature-graphic.mjs`.
-- Privacy policy: `public/privacy.html`, served at `privacy.html` on GitHub Pages and linked from Settings in the app (App Review requires the in-app link).
+- Privacy policy: `public/privacy.html`, served at `privacy.html` on GitHub Pages and linked from About in the app (App Review requires the in-app link). It is also the listing's support URL: its Contact section has the address.
 
 **Store-side steps (need the accounts)**
-- App Store Connect: New App with the bundle id, App Privacy as in `store/listing.md`, age rating, upload, TestFlight, submit. Answer the review notes' questions up front (purpose, access, purchases, external services): it avoids a 2.1 information request.
+- App Store Connect: New App with the bundle id, App Privacy as in `store/listing.md` (entered on the web), age rating, the App Review contact (by hand: it is not in the repo), upload, TestFlight, submit. Answer the review notes' questions up front (purpose, access, purchases, external services): it avoids a 2.1 information request.
 - Play Console: create the app, Data safety, content rating, target audience, upload the `.aab` to internal testing, then promote.
 
 **Ad creative:** `tools/ads/` (see `docs/tech-stack.md` → "Tools"). `capture.mjs` films clips frame-exactly from the dev server, `edit.mjs` cuts them to the music bed's beat in 9:16, 1:1 and 16:9, `stills.mjs` makes image ads. Output goes to `store/ads/` (gitignored).

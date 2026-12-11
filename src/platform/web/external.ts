@@ -18,3 +18,33 @@ export function openExternal(url: string, g: unknown = globalThis): void {
     console.warn('Could not open', url, e);
   }
 }
+
+export type ShareOutcome = 'shared' | 'cancelled' | 'unavailable';
+
+interface ShareNavigator {
+  canShare?: (data: { files: File[] }) => boolean;
+  share?: (data: { files: File[] }) => Promise<void>;
+}
+
+/**
+ * Hands `text` to the system share sheet as a file called `name` (Save to Files, AirDrop,
+ * Mail: wherever the person sends it). The apps use this where a browser would download:
+ * a web view has nowhere to download to. Call it inside the tap that asked for it.
+ */
+export async function shareTextFile(
+  name: string,
+  text: string,
+  g: unknown = globalThis,
+): Promise<ShareOutcome> {
+  const nav = (g as { navigator?: ShareNavigator }).navigator;
+  if (typeof nav?.share !== 'function' || typeof File !== 'function') return 'unavailable';
+  try {
+    const files = [new File([text], name, { type: 'text/plain' })];
+    if (typeof nav.canShare === 'function' && !nav.canShare({ files })) return 'unavailable';
+    await nav.share({ files });
+    return 'shared';
+  } catch (e) {
+    // Closing the sheet without choosing anything rejects with AbortError.
+    return (e as { name?: string } | null)?.name === 'AbortError' ? 'cancelled' : 'unavailable';
+  }
+}

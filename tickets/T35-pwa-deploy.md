@@ -112,6 +112,6 @@ Inside the Owns paths, things other code or tools can see:
 - **Coordinator, before the repository is public:** `CLAUDE.md` and `tickets/README.md` rule 11 hold this machine's home-directory path, which names the local user (the private-values test looks for addresses and team ids, not paths). There is no `LICENSE` file for the app's own code. Commit metadata carries the author's name and address, as any public repository's does.
 - **Coordinator:** after the first deploy, open `https://kaiserleib.github.io/sensible-stars/` and `privacy.html` once, and run the workflow's log past "test" to see Node 24 on Linux agree with this machine.
 - **T36 / coordinator:** if the browser tests are to run on GitHub, port the sibling's `.github/workflows/e2e.yml` (a separate workflow, so a slow runner never holds back the deploy).
-- **Stage 7:** `tools/release/asc-listing.mjs` still sets Games → Action / Casual; `tools/release/screenshots.mjs` still has the scaffold's shot list; `package.json` is still `0.1.0`.
+- **Stage 7:** `tools/release/asc-listing.mjs` still sets Games → Action / Casual; `tools/release/screenshots.mjs` still has the scaffold's shot list; `package.json` is still `0.1.0`. *(All three done at stage 7, 2026-12-11: see `docs/mobile.md`.)*
 - `docs/mobile.md` → "Device QA checklist" still has the scaffold's "HUD and stick" line; this app has no stick. Left for stage 6 or 7.
 - The About screen could link `licenses.txt` beside PRIVACY POLICY; it credits both sources already.

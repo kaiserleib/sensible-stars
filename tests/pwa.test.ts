@@ -174,8 +174,10 @@ describe('identity', () => {
       } catch {
         continue; // deleted in the working tree
       }
+      // An asset catalog names its retina images `AppIcon-512@2x.png`: not an address.
+      const prose = text.replace(/@[23]x\.png/g, '');
       if (file !== 'public/privacy.html' && file !== 'public/licenses.txt')
-        expect(address.exec(text)?.[0], file).toBeUndefined();
+        expect(address.exec(prose)?.[0], file).toBeUndefined();
       expect(teamId.exec(text)?.[0], file).toBeUndefined();
     }
     // The licence notice has its author's address, in the copyright line it must keep whole.
@@ -329,9 +331,10 @@ describe('what the pages say', () => {
     expect(STATIC_PRECACHE).toContain('licenses.txt');
   });
 
-  it('the store listing is a draft in Lifestyle that makes no health claim', () => {
+  it('the store listing is in Lifestyle, makes no health claim and fits the store limits', () => {
+    const md = readFileSync('store/listing.md', 'utf8');
     const listing = flat('store/listing.md');
-    expect(listing).toMatch(/DRAFT/);
+    expect(listing).not.toMatch(/DRAFT/);
     expect(listing).toMatch(/Lifestyle/);
     expect(listing).toMatch(/no health claims/i);
     expect(listing).toContain(`${game.site}privacy.html`);
@@ -342,13 +345,58 @@ describe('what the pages say', () => {
       ['Promotional text (App Store)', 170],
       ['Keywords (App Store)', 100],
     ] as const) {
-      const md = readFileSync('store/listing.md', 'utf8');
       const at = md.indexOf(`## ${title} [${limit}]\n`);
       expect(at, title).toBeGreaterThanOrEqual(0);
       const line = md.slice(md.indexOf('\n', at) + 1).split('\n')[0] ?? '';
       expect(line.length, title).toBeGreaterThan(0);
       expect(line.length, `${title}: ${line}`).toBeLessThanOrEqual(limit);
     }
+    // The sections asc-listing.mjs sends whole.
+    const section = (title: string): string => {
+      const at = md.indexOf(`## ${title}`);
+      expect(at, title).toBeGreaterThanOrEqual(0);
+      const body = md.slice(md.indexOf('\n', at) + 1);
+      const end = body.search(/^## /m);
+      return (end < 0 ? body : body.slice(0, end)).trim();
+    };
+    expect(section('Description [4000]').length).toBeLessThanOrEqual(4000);
+    expect(section('Review notes').length).toBeLessThanOrEqual(4000);
+    // Keywords: comma-separated with no spaces, and none of the name's own words.
+    const keywords = section('Keywords').split(',');
+    expect(keywords.length).toBeGreaterThan(5);
+    for (const k of keywords) {
+      expect(k, k).toMatch(/^[a-z]+( [a-z]+)*$/);
+      for (const word of game.name.toLowerCase().split(' ')) expect(k).not.toContain(word);
+    }
+    // What the app is sold as: nothing that reads as a health claim.
+    const sold = [
+      section('Subtitle'),
+      section('Promotional text'),
+      section('Keywords'),
+      section('Description [4000]'),
+    ].join('\n');
+    expect(sold).not.toMatch(
+      /anxi|depress|stress|mental health|well-?being|wellness|heal|cure|clinical|proven|mindful|self-care/i,
+    );
+    expect(sold.match(/therapy/gi)?.length).toBe(1);
+    expect(sold).toMatch(/not medical advice and it is not therapy/);
+  });
+
+  it('the release tools and the native project file the app under Lifestyle', () => {
+    const tool = readFileSync('tools/release/asc-listing.mjs', 'utf8');
+    expect(tool).toContain("primaryCategory: cat('LIFESTYLE')");
+    expect(tool).toContain("secondaryCategory: cat('ENTERTAINMENT')");
+    expect(tool).not.toMatch(/GAMES|HEALTH|MEDICAL/);
+    const plist = flat('ios/App/App/Info.plist');
+    expect(plist).toContain('<string>public.app-category.lifestyle</string>');
+    expect(plist).toMatch(/<key>ITSAppUsesNonExemptEncryption<\/key> <false\/>/);
+    expect(plist).not.toMatch(/UsageDescription|UIRequiresFullScreen/);
+    const project = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
+    const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
+      .version;
+    expect(project).toContain(`MARKETING_VERSION = ${version};`);
+    expect(project).toContain(`PRODUCT_BUNDLE_IDENTIFIER = ${game.bundleId};`);
+    expect(project).not.toMatch(/DEVELOPMENT_TEAM/);
   });
 });
 

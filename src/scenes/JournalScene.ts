@@ -5,7 +5,7 @@ import { journalPromptText } from '../lore';
 import { today } from '../meta';
 import { exportText, JOURNAL_EXPORT_FILE, type JournalPage } from '../meta/journal';
 import { lastJournalError, listPages, loadJournal } from '../meta/journalStore';
-import { platform } from '../platform';
+import { platform, shareTextFile } from '../platform';
 import {
   BANDS_GOLD,
   DIM,
@@ -26,7 +26,8 @@ import {
   EXPORT_LABEL,
   HEAVY_LINE,
   journalView,
-  NATIVE_EXPORT_LINE,
+  NO_SHARE_LINE,
+  SHARED_EXPORT_LINE,
   STRIP_COLS,
   STRIP_LABEL,
   TONIGHT_LABEL,
@@ -230,11 +231,19 @@ export class JournalScene extends MenuScene {
 
   private export(): void {
     sfx('ui_confirm');
-    this.noteLeft = NOTE_FOR;
     if (platform.kind === 'native') {
-      this.note = NATIVE_EXPORT_LINE;
+      // The apps have no downloads folder: the pages go to the share sheet, and the
+      // person picks where the file lands.
+      void shareTextFile(JOURNAL_EXPORT_FILE, exportText(this.pages, journalPromptText)).then(
+        (outcome) => {
+          if (outcome === 'cancelled') return;
+          this.note = outcome === 'shared' ? SHARED_EXPORT_LINE : NO_SHARE_LINE;
+          this.noteLeft = NOTE_FOR;
+        },
+      );
       return;
     }
+    this.noteLeft = NOTE_FOR;
     try {
       download(JOURNAL_EXPORT_FILE, exportText(this.pages, journalPromptText));
       this.note = `Your pages are in ${JOURNAL_EXPORT_FILE}.`;

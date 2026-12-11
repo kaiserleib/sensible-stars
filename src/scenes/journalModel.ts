@@ -47,7 +47,9 @@ export const EDIT_LABEL = 'EDIT';
 export const STRIP_LABEL = 'the last four weeks';
 export const EXPORT_LABEL = 'EXPORT';
 export const HEAVY_LINE = 'If tonight is heavy, About has places to turn.';
-export const NATIVE_EXPORT_LINE = 'Export arrives with the app version.';
+/** After EXPORT in the apps, where the pages go out through the share sheet. */
+export const SHARED_EXPORT_LINE = 'That copy of your pages is yours to keep.';
+export const NO_SHARE_LINE = "This device wouldn't share the file just now.";
 export const UNWRITTEN_LINE = 'Nothing written yet.';
 /** Vesper, on a journal with no pages. */
 export const EMPTY_LINE = JOURNAL_TEXT.vesper.start[0] ?? '';

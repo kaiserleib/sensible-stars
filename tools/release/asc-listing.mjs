@@ -48,16 +48,15 @@ await step('subtitle and privacy policy URL', () =>
 );
 
 const cat = (id) => ({ data: { type: 'appCategories', id } });
-// Categories and the age rating answers below are per game: edit them with store/listing.md.
-await step('category: Games (Action, Casual)', () =>
+// Categories and the age rating answers below are per app: edit them with store/listing.md.
+await step('category: Lifestyle, then Entertainment', () =>
   asc('PATCH', `/v1/appInfos/${info.id}`, {
     data: {
       type: 'appInfos',
       id: info.id,
       relationships: {
-        primaryCategory: cat('GAMES'),
-        primarySubcategoryOne: cat('GAMES_ACTION'),
-        primarySubcategoryTwo: cat('GAMES_CASUAL'),
+        primaryCategory: cat('LIFESTYLE'),
+        secondaryCategory: cat('ENTERTAINMENT'),
       },
     },
   }),
@@ -85,6 +84,7 @@ await step('description, keywords, promotional text, URLs', () =>
         description: section('Description'),
         keywords: section('Keywords'),
         promotionalText: section('Promotional text'),
+        // The policy page's Contact section is the support address (store/listing.md).
         supportUrl: PRIVACY,
         marketingUrl: SITE,
       },
@@ -92,16 +92,18 @@ await step('description, keywords, promotional text, URLs', () =>
   }),
 );
 
-await step('content rights: no third-party content', () =>
+// The city list is GeoNames' (CC BY 4.0): third-party data, used under its licence.
+await step('content rights: third-party content, with the rights to use it', () =>
   asc('PATCH', `/v1/apps/${app.id}`, {
     data: {
       type: 'apps',
       id: app.id,
-      attributes: { contentRightsDeclaration: 'DOES_NOT_USE_THIRD_PARTY_CONTENT' },
+      attributes: { contentRightsDeclaration: 'USES_THIRD_PARTY_CONTENT' },
     },
   }),
 );
 
+// store/listing.md → "Age rating answers" has the reasoning, and the answers that are arguable.
 await step('age rating: nothing to declare', () =>
   asc('PATCH', `/v1/ageRatingDeclarations/${info.id}`, {
     data: {
