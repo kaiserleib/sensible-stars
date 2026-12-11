@@ -183,8 +183,15 @@ textarea.${CLASS}::-webkit-scrollbar { display: none; }
 
 type FieldElement = HTMLInputElement | HTMLTextAreaElement;
 
+/** The wrapping form's action: a path Chromium's autofill reads as "a search form". */
+export const SEARCH_ACTION = 'search';
+
+/** The form is never sent anywhere: Enter is handled by the field's own key handler. */
+const stopSubmit = (e: Event): void => e.preventDefault();
+
 export class TextField {
   private el: FieldElement | null = null;
+  private form: HTMLFormElement | null = null;
   private opts: TextFieldOpts | null = null;
   private readonly rect: FieldRect = { x: 0, y: 0, w: 0, h: 0 };
   private last = '';
@@ -237,7 +244,21 @@ export class TextField {
     host.canvas.addEventListener('pointerdown', this.onCanvasDown);
     window.addEventListener('resize', this.layout);
     window.visualViewport?.addEventListener('resize', this.layout);
-    document.body.appendChild(el);
+    // The field sits in a form that says it is a search box. Chromium's autofill asks
+    // Google's servers what kind of form it is looking at whenever a page shows a text
+    // field (in the Android app that is a request to content-autofill.googleapis.com made
+    // in the app's name), and it leaves search forms alone. Nothing here is a form to
+    // fill in, and the app promises to send nothing. Checked on Android System WebView
+    // 133: docs/mobile.md → "No network".
+    const form = document.createElement('form');
+    form.action = SEARCH_ACTION;
+    form.noValidate = true;
+    form.setAttribute('autocomplete', 'off');
+    form.setAttribute('role', 'presentation');
+    form.addEventListener('submit', stopSubmit);
+    form.appendChild(el);
+    this.form = form;
+    document.body.appendChild(form);
     claim(this);
 
     el.focus({ preventScroll: true });
@@ -261,6 +282,9 @@ export class TextField {
     this.el = null;
     this.opts = null;
     if (current === this) current = null;
+    this.form?.removeEventListener('submit', stopSubmit);
+    this.form?.remove();
+    this.form = null;
     el.remove();
   }
 

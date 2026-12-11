@@ -6,6 +6,7 @@ import {
   MIN_FONT_CSS,
   nameFilter,
   openTextField,
+  SEARCH_ACTION,
   setTextFieldHost,
   TextField,
   viewportHeight,
@@ -203,7 +204,8 @@ describe('TextField', () => {
   let win: FakeTarget & { innerHeight: number; visualViewport?: unknown };
   let layout = computeLayout(480, 800, 2);
 
-  const el = (): FakeElement => body.children[0] as FakeElement;
+  // The field sits inside its wrapping form.
+  const el = (): FakeElement => body.children[0]?.children[0] as FakeElement;
   const base = { rect: { x: 20, y: 100, w: 200, h: 16 }, maxLength: 12, testId: 'field-name' };
 
   beforeEach(() => {
@@ -290,6 +292,18 @@ describe('TextField', () => {
     f.focus();
     el().fire('keydown', { key: 'Escape' });
     expect(onBlur).toHaveBeenCalledTimes(2);
+  });
+
+  it('wraps the field in a search form that is never submitted', () => {
+    const f = new TextField();
+    f.open({ ...base });
+    const form = body.children[0] as FakeElement & { action?: string };
+    expect(form.tag).toBe('form');
+    expect(form.action).toBe(SEARCH_ACTION);
+    expect(form.fire('submit').prevented).toBe(true);
+    f.close();
+    expect(body.children).toHaveLength(0);
+    expect(form.count()).toBe(0);
   });
 
   it('keeps one field open at a time and cleans up after itself', () => {

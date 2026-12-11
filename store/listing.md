@@ -1,6 +1,6 @@
 # Store listing: Sensible Stars
 
-> The single source for App Store Connect, version 1.0.0. Ready to enter, pending the owner's confirmation of the bundle id and price. Limits are in brackets. `tools/release/asc-listing.mjs` reads the `##` sections by title (Subtitle, Promotional text, Keywords, Description, What's new, Review notes), so keep those headings and keep everything that is not for Apple out of those sections.
+> The single source for App Store Connect and the Play Console, version 1.0.0. Ready to enter, pending the owner's confirmation of the bundle id and price. Everything for Google is under "Google Play" near the end, with the owner's click list. Limits are in brackets. `tools/release/asc-listing.mjs` reads the `##` sections by title (Subtitle, Promotional text, Keywords, Description, What's new, Review notes), so keep those headings and keep everything that is not for Apple out of those sections.
 
 | | |
 |---|---|
@@ -15,7 +15,7 @@
 | Support URL | `https://kaiserleib.github.io/sensible-stars/privacy.html` (its Contact section has the support address; the same pattern as Book Smart Blackjack, and it needs no GitHub account, which the issues page would) |
 | Data collected | None. App Privacy: "Data Not Collected". Play Data safety: no data collected, no data shared. |
 | Ads | No |
-| Devices | iPhone and iPad (universal; portrait on iPhone, iPad rotates freely and letterboxes). iOS 15 or later. Android is not part of this pass. |
+| Devices | iPhone and iPad (universal; portrait on iPhone, iPad rotates freely and letterboxes). iOS 15 or later. Android 7.0 (API 24) or later, phones and tablets, portrait (see "Google Play" → "Tablets"). |
 | Language | English |
 
 ## Name [30]
@@ -25,7 +25,7 @@ Sensible Stars
 Real birth chart, kind advice
 
 ## Short description (Play) [80]
-A real birth chart, read by a level-headed astrologer. Free, private, no ads.
+A real birth chart, read by a level-headed astrologer. Private, no ads, offline.
 
 ## Promotional text (App Store) [170]
 Cast your real birth chart, get one small, sensible thing to do today, and keep a private journal under tonight's sky. No predictions. Free, no ads, works offline.
@@ -203,7 +203,7 @@ Every Capacitor package in `package.json`, and what it does:
 | `@capacitor/preferences` | Yes | Reads and writes the save and the journal in UserDefaults. | Nothing: on the device only |
 | `@capacitor/screen-orientation` | Yes | Asks for portrait on phones. | Nothing |
 | `@capgo/native-purchases` | **No** | StoreKit purchases, for a future paid version. Left out of the native build by `includePlugins` in `capacitor.config.ts`; nothing calls it. | Not present |
-| `@capacitor/android`, `@capacitor/cli` | No | The Android shell (not built in this pass) and the build tool. | Not present |
+| `@capacitor/android`, `@capacitor/cli` | No | The Android shell (its own table is under "Google Play" → "Data safety form") and the build tool. | Not present |
 
 ## Export compliance
 The app uses no encryption of its own and makes no network connections. `ITSAppUsesNonExemptEncryption` is `false` in Info.plist, so App Store Connect does not ask at upload. If it asks anyway: the app uses no non-exempt encryption.
@@ -212,7 +212,17 @@ The app uses no encryption of its own and makes no network connections. `ITSAppU
 All text, art, music and sound in the app are original to 302 Comedy LLC; the art and sound are generated in code. Two things come from others, both under licences that allow this use and both credited on the About screen and in `licenses.txt`: the city list (GeoNames, CC BY 4.0) and the astronomy-engine library (MIT). Because the city list is third-party data shown in the app, `asc-listing.mjs` answers the content rights question "contains third-party content, and we have the rights to use it".
 
 ## Screenshots
-`node tools/release/screenshots.mjs` (against `npx vite --port 5141`) writes `store/screenshots/ios` (1290×2796, the 6.9" slot, `APP_IPHONE_67`), `store/screenshots/ipad` (2064×2752, the 13" slot, `APP_IPAD_PRO_3GEN_129`) and `store/screenshots/android` (1080×1920). Six moments, in store order. Everyone in them is one of the dev saves' fictional people (Juniper, Sol, Wren), and the journal page was written for the shot.
+`node tools/release/screenshots.mjs` (against `npx vite --port 5141`) writes one folder per store slot under `store/screenshots/` (gitignored):
+
+| Folder | Size | Slot |
+|---|---|---|
+| `ios` | 1290×2796 | App Store 6.9" (`APP_IPHONE_67`) |
+| `ipad` | 2064×2752 | App Store 13" (`APP_IPAD_PRO_3GEN_129`) |
+| `android` | 1080×1920 | Play phone |
+| `android-tablet7` | 1440×2560 | Play 7-inch tablet |
+| `android-tablet10` | 2160×3840 | Play 10-inch tablet |
+
+Six moments, in store order. Everyone in them is one of the dev saves' fictional people (Juniper, Sol, Wren), and the journal page was written for the shot. They are taken in headless Chromium from the dev server, not from a device.
 
 1. `1-cast`: the chart cast, Vesper, and the first of the big three read out.
 2. `2-today`: today's reading: the affirmation under tonight's Moon.
@@ -221,5 +231,175 @@ All text, art, music and sound in the app are original to 302 Comedy LLC; the ar
 5. `5-journal`: tonight's page under its prompt.
 6. `6-lesson`: a lesson: a right answer in gold, and Vesper pleased.
 
-## Play feature graphic (1024×500)
-`node tools/release/feature-graphic.mjs` composes `store/screenshots/feature-graphic.png` from the Android screenshots. Not made in this pass.
+## Play feature graphic and icon
+`node tools/release/feature-graphic.mjs` (same dev server, after the screenshots) writes `store/screenshots/feature-graphic.png` (1024×500, no alpha: the night sky, a chart wheel, the logo and Vesper; the name is the only text and nothing touches an edge) and `store/screenshots/play-icon-512.png` (512×512, the PWA icon from `tools/pwa/icons.ts`, the same art as the launcher icon).
+
+## Google Play
+Everything the Play Console asks for, in the order it asks. The text fields are the sections above ("Name", "Short description (Play)", "Description"); this section adds what only Google asks. **No health claims** binds all of it, as it does the App Store text. Choices that are the owner's alone are marked **Owner's choice**.
+
+### Store listing fields
+| Field | Value |
+|---|---|
+| App name [30] | Sensible Stars |
+| Short description [80] | The "Short description (Play)" section above. No price words, no "best", no ranking: Play's metadata policy bars them from the title and short description. |
+| Full description [4000] | The "Description" section above, unchanged. It has no testimonials, no keyword lists and no other app's name. |
+| App or game | App |
+| Category | **Lifestyle**. Never Health & Fitness or Medical. |
+| Tags | Chosen in the console from Play's own list (up to five; the list cannot be read from here, so names may differ). Suggested, if offered: Astrology, Horoscope, Zodiac, Journal (or Diary), Self-improvement. Pick nothing with "health", "meditation", "mental" or "therapy" in it. |
+| Contact email | *(owner fills in: it is shown publicly on the store page. The address on the privacy page's Contact section is the one already published.)* |
+| Contact phone | Leave empty (optional). |
+| Website | `https://kaiserleib.github.io/sensible-stars/` |
+| Privacy policy | `https://kaiserleib.github.io/sensible-stars/privacy.html` |
+| App icon | `store/screenshots/play-icon-512.png` |
+| Feature graphic | `store/screenshots/feature-graphic.png` |
+| Phone screenshots | all six in `store/screenshots/android/`, in name order |
+| 7-inch tablet screenshots | all six in `store/screenshots/android-tablet7/` |
+| 10-inch tablet screenshots | all six in `store/screenshots/android-tablet10/` |
+| Video | None |
+
+The images are rendered by the app's own code in a headless browser. Book Smart Blackjack's were labelled in the console the same way as its other images (see its `docs/mobile.md`); if the console offers a label for how an image was made, use the same one here.
+
+### Release notes for 1.0.0 [500]
+First release. Cast your real birth chart, read it with Vesper, a level-headed astrologer, and keep a private journal under tonight's sky. Eight units of short lessons teach you to read the chart yourself. No predictions, no ads, no accounts, and nothing leaves your device.
+
+### Pricing and distribution
+| Question | Answer |
+|---|---|
+| Free or paid | **Free.** (A free app can never be made paid on Play.) |
+| In-app products | None. No Play Billing library is in the build. |
+| Contains ads | No |
+| Countries and regions | All of them. **Owner's choice.** |
+| Managed publishing | **Owner's choice.** Off means the app goes live the moment Google approves it (what Book Smart Blackjack did); on means it waits for a click. |
+
+### Data safety form
+The form's first question decides the rest.
+
+| The console asks | Answer | Why |
+|---|---|---|
+| Does your app collect or share any of the required user data types? | **No** | Nothing the user enters, and nothing about the user or the device, leaves the device. See the evidence below. |
+| Is all of the user data collected by your app encrypted in transit? | Not asked after "No". If shown: not applicable, nothing is transmitted. | |
+| Do you provide a way for users to request that their data is deleted? | Not asked after "No". If shown: no request is needed, because nothing is held anywhere but the device. Settings → DELETE EVERYTHING and About → START OVER erase it in the app; uninstalling does the same. | |
+| Account creation and account deletion URL | Does not apply: the app has no accounts and no sign-in. | |
+| Privacy policy | `https://kaiserleib.github.io/sensible-stars/privacy.html` | |
+
+The store page will then read "No data collected" and "No data shared with third parties".
+
+Evidence, line by line:
+
+| Claim | Evidence |
+|---|---|
+| No network calls in the app's code | No `fetch(`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `EventSource` or `importScripts` in any non-test file under `src/`; `tests/pwa.test.ts` → "nothing in the app talks to a network" fails the build otherwise. |
+| Nothing was sent when it ran | On the Android 16 emulator, a whole first run (Vesper's pages, the birth form with the keyboard up, a city found, the cast, today's reading, a journal page, EXPORT, the privacy link) moved **0 bytes** for the app's uid (`dumpsys netstats`), and the app then worked with airplane mode on. `docs/mobile.md` → "No network" has the detail, including the one request the system web view used to make by itself (Android Autofill) and how the build stops it. |
+| The `INTERNET` permission is not used to reach the internet | Capacitor needs it for the web view to load the app's own files from `https://localhost`, which is the app's bundle, not a server. |
+| Storage is on the device only | `@capacitor/preferences` (SharedPreferences) through `src/platform/capacitor/storage.ts`. |
+| No copy in Google's cloud backup | `android:allowBackup="false"` and `res/xml/data_extraction_rules.xml` exclude everything from cloud backup. A direct phone-to-phone transfer during set-up still carries the save. |
+| The journal is never read | `src/meta/journal.ts` and `journalStore.ts` store, list and export pages and do nothing else with the text. |
+| EXPORT is the user's own act | `ShareFilePlugin.java` writes the pages to the app's cache and opens Android's share sheet. Nothing goes anywhere unless the user picks a destination there. Play's Data safety guidance does not count a transfer the user starts and expects as sharing. |
+| No analytics, ads or SDKs that collect | None is in `package.json` or in `android/app/capacitor.build.gradle`. No advertising ID: the merged manifest has no `com.google.android.gms.permission.AD_ID`. |
+| No accounts | There is no sign-in anywhere. |
+
+Every Capacitor plugin in the Android build (`android/app/src/main/assets/capacitor.plugins.json` after a sync), and the app's own:
+
+| Plugin | What it does | Collects |
+|---|---|---|
+| `@capacitor/android` (core) | The web view shell and the bridge to native code; hides the system bars. | Nothing |
+| `@capacitor/app` | Tells the app when it goes to the background and comes back, and passes on the Back button. | Nothing |
+| `@capacitor/haptics` | Short vibrations on taps. The reason for the `VIBRATE` permission. | Nothing |
+| `@capacitor/preferences` | Reads and writes the save and the journal in SharedPreferences. | Nothing: on the device only |
+| `@capacitor/screen-orientation` | Asks for portrait on phones. | Nothing |
+| `ShareFile` (ours, `ShareFilePlugin.java`) | Journal EXPORT: the share sheet. | Nothing |
+| `@capgo/native-purchases` | **Not in the build** (`includePlugins` in `capacitor.config.ts`). No Play Billing code and no `com.android.vending.BILLING` permission. | Not present |
+
+Permissions in the final merged manifest, all of them:
+
+| Permission | Why it is there |
+|---|---|
+| `android.permission.INTERNET` | Capacitor's web view loads the app's own bundled files from `https://localhost`. No remote host is contacted. |
+| `android.permission.VIBRATE` | `@capacitor/haptics`. |
+| `com.comedy302.sensiblestars.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Declared by the AndroidX core library for the app's own internal broadcasts (signature level: no other app can hold it). Not a user-facing permission. |
+
+### App content declarations
+| Declaration | Answer |
+|---|---|
+| Privacy policy | The URL above. |
+| Ads | No, the app does not contain ads. |
+| App access | All functionality is available without special access. No login, no account, no code. |
+| Content rating | The questionnaire below. |
+| Target audience and content | **18 and over** only. See below. |
+| News app | No |
+| COVID-19 contact tracing and status apps (if the console still lists it) | Not one. |
+| Data safety | As above. |
+| Advertising ID | No, the app does not use an advertising ID. |
+| Government app | No |
+| Financial features | My app doesn't provide any financial features. |
+| Health apps | See "Health apps declaration" below. **Owner's choice.** |
+
+### Content rating questionnaire (IARC)
+Email address: the owner's (the certificate is sent there). Category: **All other app types** (it is not a game, and it has no social or communication features). Google and IARC reword the questions; these are the subjects they cover.
+
+| Question | Answer | Why |
+|---|---|---|
+| Violence | No | |
+| Fear, horror or disturbing content | No | Nothing is predicted and no placement is called bad. |
+| Sexuality, nudity or sexual content | No | |
+| Language: profanity or crude humour | No | No profanity in any string. |
+| Controlled substances: drugs, alcohol or tobacco | No | The only drinks are "a hot drink" and a glass of water. |
+| Gambling, simulated or real | No | |
+| Does the app let users interact or exchange content with each other? | No | Nothing a user types is shown to anyone else. |
+| Does the app share the user's current location with other users? | No | The birth place is typed and stays on the device. The app never reads the device's location. |
+| Does the app let users buy digital goods? | No | |
+| Is it a web browser or search engine? | No | The one link opens the system browser at our own privacy page. |
+| Is it primarily a news or educational product? | No | |
+
+**Expected rating: Everyone (ESRB), PEGI 3, USK 0, and "3+" on Play's own scale.** That is the content rating; it is separate from the target age below.
+
+Arguable, and what was answered (the same calls as the App Store's "Age rating answers"):
+
+- **The wrong answers in lessons.** Some questions ask which move is the sensible one, and the wrong options are jokes about bad ideas ("Text your ex: 'Quick question, was it me?'", "Email your boss before breakfast: 'I quit. Effective now.'", "Buy something big and expensive to feel better by Friday"). None involves profanity, alcohol, drugs, sex or violence. Answered No for language and crude humour.
+- **"Money, death, desire".** One card (Uranus in Scorpio) names them as three words in a sentence about what a generation talks about. Nothing is described. Answered No for sexuality and for fear.
+- **The crisis line.** The About screen says "If you are in danger or thinking of harming yourself, call your local emergency number. In the US, call or text 988." IARC has no question it falls under; it matters for the health declaration below.
+- **The Two of You** compares two charts the user typed in. Nobody is matched with anybody and no one can contact anyone: No for user interaction.
+
+### Target audience and content
+**Target age: 18 and over, decided by the owner 2026-12-11.** Tick only "18 and over". The app discusses relationships and holds the birth details of other adults, and including any group under 13 would bring in the Families policy and its extra requirements.
+
+The console then asks whether the store listing could unintentionally appeal to children. The art is pixel art with a cartoon moth. **Owner's choice;** answering Yes is the cautious answer and only adds a "Not designed for children" label to the store page.
+
+### Health apps declaration
+Google makes every app answer this form, including apps with no health features. It is Play's version of the App Store's "Health or wellness topics" question, and it is the closest call in this listing. **Owner's choice.**
+
+The form's lists, as Google's help page gave them on 2026-12-11: under *Health and fitness*: Activity and Fitness; Nutrition and Weight Management; Period Tracking; Sleep Management; **Stress Management, Relaxation, Mental Acuity**. Under *Medical*: Diseases and Conditions Management; Clinical Decision Support; Disease Prevention and Public Health; Emergency and First Aid; Healthcare Services and Management; Mental and Behavioral Health; Medical Reference and Education; Medication and Treatment Management; Physical Therapy and Rehabilitation; Reproductive and Sexual Health; Medical Device Apps. Then human subjects research, and **"My app doesn't provide any health features"**.
+
+What in the app could be read as a health feature:
+
+- Before a journal page there is one minute of slow breaths (six breaths, always skippable).
+- Every reading has an affirmation, and the journal has reflective prompts.
+- The small things are everyday suggestions: go to bed earlier, take a walk, drink water.
+- The About screen points to an emergency number and 988.
+
+The closest item on Google's list is **"Stress Management, Relaxation, Mental Acuity"**, and the breathing minute is the part that fits it most plainly. Nothing in the app fits a *Medical* item: it gives no medical information, manages no condition, and the emergency line is a pointer, not a service ("Emergency and First Aid" and "Mental and Behavioral Health" are the two a reader might think of; neither describes what the app does).
+
+**Recommended: "My app doesn't provide any health features".** The app is astrology for entertainment and reflection. It is listed under Lifestyle, it reads no health data (no sensors, no Health Connect, no permissions), it makes no health claim anywhere, and the breathing is a pause before writing that is not offered or described as relaxation or as managing anything. This is also the answer that matches the App Store's.
+
+The other honest answer is to tick **"Stress Management, Relaxation, Mental Acuity"** and nothing else. Choose it if the owner would sooner declare the breathing minute than argue about it. It does not change the category (Lifestyle stays), but it makes the app a "health app" in Google's eyes: the Health Content and Services policy then applies, and the listing may be reviewed against it. If Google rejects the "no health features" answer, change to this one; do not tick anything under Medical.
+
+### Tablets
+The activity is `android:screenOrientation="portrait"`, as in Book Smart Blackjack. The build targets API 36, and from Android 16 the system ignores an orientation lock on screens 600dp wide and larger: on those tablets and foldables the app rotates and resizes freely and letterboxes its portrait layout, as it does on iPad. On older tablets it stays in portrait. The Play Console may show a warning that the app restricts orientation on large screens: it is a warning, not a blocker, and it describes the older tablets. No tablet, real or emulated, has run the build.
+
+### The owner's click list
+On a laptop, in the Play Console, in this order. Expect to accept terms in three places; they are marked **(accept)**.
+
+1. **Before anything: back up the upload key.** Copy `~/keystores/sensible-stars-upload.jks` and the four `RELEASE_*` lines of `android/local.properties` somewhere that is not this Mac (a password manager entry with the file attached is enough).
+2. **Create app.** All apps → Create app. App name `Sensible Stars`; default language English (United States); App; Free. Tick both declarations: the **Developer Program Policies (accept)** and the **US export laws (accept)**. Create.
+3. **Dashboard → "Set up your app"**, each task in turn, with the answers from "App content declarations" above: privacy policy; app access; ads; content rating (the questionnaire); target audience (18 and over); data safety; government apps; financial features; health apps (**owner's choice**); advertising ID if listed.
+4. **Store settings.** Category Lifestyle; tags; contact email (yours), website.
+5. **Main store listing.** Name, short description and full description from this file; the icon, the feature graphic, and the three screenshot sets from `store/screenshots/` as in "Store listing fields". Save.
+6. **Internal testing → Create new release.** The console offers **Play App Signing: accept Google-managed signing (accept its terms)**. Google keeps the app signing key; ours is only the upload key, whose SHA-256 is in `docs/mobile.md` → "Store release". Upload `android/app/build/outputs/bundle/release/app-release.aab`. Release name `1.0.0 (1)`. Paste the release notes. Save, review, roll out to internal testing.
+7. **Internal testing → Testers.** Pick the existing tester list (Book Smart Blackjack used "blastroid testers") or make one. Copy the opt-in link, open it on an Android phone, install, and walk the first run. **No real Android device has run this app yet: this is the first time.** Check About → PRIVACY POLICY, Journal → EXPORT, and that the screen is not cut off.
+8. **Countries.** Production → Countries/regions → add all (**owner's choice**).
+9. **Production → Create new release → Add from library**, choose the same bundle, same notes. Save.
+10. **Publishing overview.** Decide managed publishing (**owner's choice**), then "Send changes for review".
+
+**What cannot be shortcut.** A *personal* developer account created after 13 November 2023 must first run a **closed test with at least 12 testers who stay opted in for 14 days in a row**, and then apply for production access; until then the Production page is locked and says so ("Apply for production"). Organization accounts and older personal accounts go straight to production. The account cannot be seen from here. Look at Production in the left menu: if "Create new release" is there, the rule does not apply. The sibling apps suggest it does not: Book Smart Blackjack went from internal testing on 2026-12-03 to a production release sent for review on 2026-12-05 on the same account, with no closed test (`../book-smart-blackjack/docs/mobile.md`). If the rule does apply: Testing → Closed testing → create a track, add 12 testers' Google addresses, upload the same bundle, and start the 14 days.
+
+Google's review of a new app usually takes a few days and can take longer. Nothing here has been uploaded: every step above is still to do.

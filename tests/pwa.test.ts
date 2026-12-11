@@ -398,6 +398,28 @@ describe('what the pages say', () => {
     expect(project).toContain(`PRODUCT_BUNDLE_IDENTIFIER = ${game.bundleId};`);
     expect(project).not.toMatch(/DEVELOPMENT_TEAM/);
   });
+
+  it('the Android project carries the same identity, and nothing it does not need', () => {
+    const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
+      .version;
+    const gradle = readFileSync('android/app/build.gradle', 'utf8');
+    expect(gradle).toContain(`applicationId "${game.bundleId}"`);
+    expect(gradle).toContain(`versionName "${version}"`);
+    // Secrets come from local.properties or the environment, never from this file.
+    expect(gradle).not.toMatch(/(storePassword|keyPassword)\s+['"]/);
+    expect(readFileSync('android/app/src/main/res/values/strings.xml', 'utf8')).toContain(
+      `<string name="app_name">${game.name}</string>`,
+    );
+    const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
+    expect(manifest).toContain('android:screenOrientation="portrait"');
+    // The save and the journal stay out of Google's cloud backup (public/privacy.html).
+    expect(manifest).toContain('android:allowBackup="false"');
+    expect(manifest.match(/<uses-permission[^>]*>/g)).toEqual([
+      '<uses-permission android:name="android.permission.INTERNET" />',
+    ]);
+    // Nothing is sold: no Play Billing in the build.
+    expect(readFileSync('android/app/capacitor.build.gradle', 'utf8')).not.toMatch(/purchases/);
+  });
 });
 
 describe('the precache list', () => {

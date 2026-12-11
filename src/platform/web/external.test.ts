@@ -63,4 +63,22 @@ describe('shareTextFile', () => {
     const refuses = { navigator: { canShare: () => false, share: () => Promise.resolve() } };
     expect(await shareTextFile('p.txt', 'x', refuses)).toBe('unavailable');
   });
+
+  it("uses the Android shell's own plugin where the web view cannot share", async () => {
+    const calls: unknown[][] = [];
+    const shell = (available: boolean, fails = false) => ({
+      Capacitor: {
+        isPluginAvailable: (n: string) => available && n === 'ShareFile',
+        nativePromise: (...a: unknown[]) => {
+          calls.push(a);
+          return fails ? Promise.reject(new Error('no')) : Promise.resolve();
+        },
+      },
+    });
+    expect(await shareTextFile('p.txt', 'x', shell(true))).toBe('shared');
+    expect(calls).toEqual([['ShareFile', 'share', { name: 'p.txt', text: 'x' }]]);
+    expect(await shareTextFile('p.txt', 'x', shell(false))).toBe('unavailable');
+    expect(calls.length).toBe(1);
+    expect(await shareTextFile('p.txt', 'x', shell(true, true))).toBe('unavailable');
+  });
 });

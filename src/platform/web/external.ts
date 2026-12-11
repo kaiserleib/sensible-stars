@@ -21,6 +21,31 @@ export function openExternal(url: string, g: unknown = globalThis): void {
 
 export type ShareOutcome = 'shared' | 'cancelled' | 'unavailable';
 
+interface ShellBridge {
+  isPluginAvailable?: (name: string) => boolean;
+  nativePromise?: (plugin: string, method: string, options: unknown) => Promise<unknown>;
+}
+
+/**
+ * Android's web view has no `navigator.share`, so the Android shell carries a small
+ * plugin of its own (`ShareFilePlugin.java`) that writes the text to the app's cache and
+ * opens the system share sheet on it. Reached through the bridge the shell injects, so
+ * the web build loads no Capacitor code for it. Android does not say whether the sheet
+ * was used or closed: it reports 'shared' once the sheet is up.
+ */
+async function shareThroughShell(name: string, text: string, g: unknown): Promise<ShareOutcome> {
+  const cap = (g as { Capacitor?: ShellBridge }).Capacitor;
+  try {
+    if (typeof cap?.nativePromise !== 'function' || !cap.isPluginAvailable?.('ShareFile')) {
+      return 'unavailable';
+    }
+    await cap.nativePromise('ShareFile', 'share', { name, text });
+    return 'shared';
+  } catch {
+    return 'unavailable';
+  }
+}
+
 interface ShareNavigator {
   canShare?: (data: { files: File[] }) => boolean;
   share?: (data: { files: File[] }) => Promise<void>;
@@ -37,7 +62,9 @@ export async function shareTextFile(
   g: unknown = globalThis,
 ): Promise<ShareOutcome> {
   const nav = (g as { navigator?: ShareNavigator }).navigator;
-  if (typeof nav?.share !== 'function' || typeof File !== 'function') return 'unavailable';
+  if (typeof nav?.share !== 'function' || typeof File !== 'function') {
+    return shareThroughShell(name, text, g);
+  }
   try {
     const files = [new File([text], name, { type: 'text/plain' })];
     if (typeof nav.canShare === 'function' && !nav.canShare({ files })) return 'unavailable';

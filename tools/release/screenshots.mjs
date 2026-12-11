@@ -9,10 +9,17 @@ import process from 'node:process';
 const BASE = process.env.SHOT_URL ?? 'http://localhost:5141';
 const OUT = process.argv[2] ?? 'store/screenshots';
 
-// App Store 6.9" (1290x2796) and Play phone (1080x1920; Play rejects anything taller than 2:1).
+// One set per store slot. The game scales in whole device pixels, so a set's look depends
+// only on its pixel size: the tablet sets are larger, not just relabelled.
 const SIZES = {
+  // App Store 6.9" (1290x2796).
   ios: { width: 430, height: 932 },
+  // Play phone (1080x1920). Play wants 9:16 or 16:9, each side 320 to 3840 px, 2 to 8 shots.
   android: { width: 360, height: 640 },
+  // Play 7-inch tablet (1440x2560) and 10-inch tablet (2160x3840): 9:16, each side
+  // 1080 to 7680 px. Play asks for both before it lists the app as fit for tablets.
+  'android-tablet7': { width: 720, height: 1280, scale: 2 },
+  'android-tablet10': { width: 1080, height: 1920, scale: 2 },
   // App Store 13" iPad (2064x2752).
   ipad: { width: 1032, height: 1376, scale: 2 },
 };
@@ -75,7 +82,9 @@ const SHOTS = [
         });
       await step('ready');
       await settled(page);
-      await page.touchscreen.tap(215, 700);
+      // Anywhere on the page goes on: a point inside every set's viewport.
+      const { width, height } = page.viewportSize();
+      await page.touchscreen.tap(width / 2, height * 0.75);
       await step('sun');
       await settled(page);
     },
